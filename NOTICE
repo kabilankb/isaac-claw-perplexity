@@ -1,0 +1,16 @@
+isaac-claw-perplexity
+Copyright 2026 Kabilan KB
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Runtime dependencies that are referenced, not included:
+- Perplexity Portable Computer and the PPLX 27B local model (Perplexity AI)
+- NVIDIA Isaac Lab 3 and the Newton physics engine (BSD 3-Clause / Apache 2.0)
+- RSL-RL (BSD 3-Clause)
+- The MicroDuck robot and its Isaac Lab task come from the Isaac Lab contrib
+  package; MicroDuck is a Pollen Robotics / Hugging Face open robot.
+
+This is an independent community project built for the Dell Pro Precision
+Ambassador Hackathon: Build with Perplexity. It is not an official product of
+Dell Technologies, NVIDIA or Perplexity, and none of them endorse it. Product
+names belong to their owners and are used only to say what this project runs on.

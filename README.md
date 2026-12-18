@@ -1,0 +1,186 @@
+# Isaac Claw for Perplexity
+
+**Train, tune, test and evaluate robot policies in NVIDIA Isaac Lab by talking to Perplexity Portable Computer.** The PPLX 27B model, the simulator and the training all run on one Dell laptop GPU. Nothing goes to the cloud.
+
+**[Project page](https://kabilankb.github.io/isaac-claw-perplexity/)** · [Setup](#setup) · [Results](#results-on-the-laptop) · [How it works](#how-it-works)
+
+[![The trained MicroDuck policy walking](docs/media/microduck-poster.jpg)](https://kabilankb.github.io/isaac-claw-perplexity/#results)
+
+Built for the *Dell Pro Precision Ambassador Hackathon: Build with Perplexity* (Dell Technologies, NVIDIA, Perplexity).
+
+## The problem
+
+Teaching a robot to walk in simulation is a solved recipe. Running the recipe is still a job for a specialist:
+
+- **Setup is a wall of flags.** A training run is a long command with a task id, an environment count, iterations and a dozen Hydra overrides. One wrong name aborts it after a minute of start-up.
+- **Tuning is guesswork.** Which of forty knobs fixes "it shuffles instead of stepping"? The answer is in papers and forum threads, not in the tool.
+- **Evaluation is log reading.** Whether a policy is any good is buried in thousands of lines of console output.
+
+Isaac Claw is for students, hobbyists and small robotics labs who own a capable workstation and an open robot, and do not have a reinforcement-learning engineer. Robot designs and training data stay on the machine that owns them.
+
+## What it does
+
+You talk to Perplexity. The local model picks one tool. Ordinary code does the work.
+
+| You say | Tool the model calls | What happens |
+|---|---|---|
+| *What can I train?* | `list_tasks` | Lists the tasks this machine can run |
+| *Train the microduck to walk on flat ground* | `train_task` | Starts 4,096 simulated robots and reports every setting applied |
+| *Use a lower learning rate and reward forward speed more* | `tuning_guide`, then `train_task` with `params` | Takes values from the guide's safe ranges; unknown knobs are refused and reported |
+| *How is the training going?* | `training_status` | Iteration, mean reward, iteration time, ETA |
+| *Is the policy any good?* | `evaluate_run` | Reward trend, share of episodes that fell or survived, a verdict |
+| *Show past runs* | `list_runs` | Logs and trained checkpoints |
+| *Show me the robot walking* | `play_policy` / `record_video` | Live web viewer, or an mp4 |
+| *Stop it* | `stop_job` | Stops the job and frees the GPU |
+
+## Results on the laptop
+
+Measured on 18 December 2026 on the laptop below, with PPLX 27B loaded in Perplexity the whole time. Task: MicroDuck, flat terrain.
+
+| Run | Robots | Iterations | Wall time | Mean reward | Fell over | Verdict |
+|---|---:|---:|---:|---:|---:|---|
+| Started from the Perplexity chat | 64 | 769 | 12 min 22 s | 0.05 | 100% | Not learned |
+| Started from the Perplexity chat | 4,096 | 143 | 2 min 49 s | 86.15 | 35% | Learning |
+| Started through the same MCP tools | 4,096 | 600 | 17 min 28 s | 109.10 | 15% | Learned |
+
+The first run used 64 robots, a sensible guess for a laptop. It ran for 12 minutes and learned nothing. The evaluation numbers said so plainly, and the fix was more robots, not different hyperparameters. The skill now defaults to 4,096.
+
+| Measurement | Value |
+|---|---:|
+| GPU memory in use with PPLX 27B loaded and the desktop running | 22.9 GB of 24.5 GB |
+| Peak GPU memory while 4,096 robots trained next to the model | 23.98 GB of 24.5 GB |
+| Simulation speed during training | 58,500 to 74,700 steps per second |
+| Time per training iteration (4,096 robots) | 1.3 to 1.7 s |
+| Cloud models in Local mode | Blocked in Perplexity settings |
+
+Training fits next to the model because Isaac Lab 3's Newton physics runs the whole batch in about 1 GB of GPU memory.
+
+## The machine
+
+| Component | Specification |
+|---|---|
+| System | Dell Pro Max 16 Plus (MB16250) |
+| GPU | NVIDIA RTX PRO 5000 Blackwell Generation Laptop GPU, 24 GB |
+| CPU | Intel Core Ultra 9 285HX |
+| Memory | 128 GB |
+| Storage | 2 TB NVMe SSD |
+| Operating system | Ubuntu 24.04.4 LTS, NVIDIA driver 595.99, CUDA 13.2 |
+| Harness | Perplexity Portable Computer 26.12.1, Local mode |
+| Local model | PPLX 27B, 16.8 GB (4-bit GGUF), served by llama.cpp on 127.0.0.1, 64K context |
+| Simulation and training | Isaac Lab 3.0, Newton physics, Warp 1.17, PyTorch 2.11, RSL-RL 5.5 |
+
+## How it works
+
+```
+You ──► Perplexity Portable Computer ──► isaac MCP server ──► Isaac Control Server ──► Isaac Lab 3
+        (harness, Local mode)            (10 tools, stdio)    (127.0.0.1:5561)         Newton + RSL-RL
+              ▲                          + isaac-claw skill   one GPU job at a time    4,096 robots
+              ▼
+          PPLX 27B (llama.cpp, same GPU)
+```
+
+Perplexity Portable Computer is the harness: the chat, the local model, the skill loader and the MCP client. This repository adds three small pieces.
+
+- **`agents/perplexity/isaac-mcp-local.mjs`** is a local (stdio) MCP server with 10 tools. Task ids are fetched live from the control server and offered to the model as a fixed list, so it cannot ask for a task that does not exist.
+- **`agents/perplexity/plugin/`** holds the `isaac-claw` skill: which tool fits which request, which defaults to use, and how to turn metrics into a verdict.
+- **`isaac_sim/scripts/isaac_control_server.py`** is a standard-library Python server. It launches and stops jobs, allows one GPU job at a time, maps friendly knob names to Hydra overrides, refuses unknown ones, parses training logs into metrics and picks checkpoints.
+
+The model plans and explains. It never writes the training command.
+
+**What leaves the device:** nothing while you use it. Installing downloads Perplexity, the model, Isaac Lab and Python packages. The control server and the MCP server listen on `127.0.0.1` only.
+
+## Setup
+
+You need an NVIDIA RTX GPU with 24 GB or more (or a Dell Pro Precision with GB10), Ubuntu, Node.js 18+ and Python 3.
+
+**1. Install Perplexity Portable Computer** and download PPLX 27B under Settings → Local Inference.
+
+```bash
+sudo curl -fsSL https://packages.perplexity.ai/perplexity.gpg -o /usr/share/keyrings/perplexity.gpg
+echo "deb [signed-by=/usr/share/keyrings/perplexity.gpg] https://packages.perplexity.ai/deb stable main" | sudo tee /etc/apt/sources.list.d/perplexity.list
+sudo apt-get update && sudo apt-get install perplexity
+```
+
+**2. Install Isaac Lab 3** with [uv](https://docs.astral.sh/uv/).
+
+```bash
+git clone https://github.com/isaac-sim/IsaacLab ~/IsaacLab
+cd ~/IsaacLab && UV_HTTP_TIMEOUT=600 uv sync
+uv pip install viser moviepy    # web viewer and video recording
+```
+
+**3. Get this project and check it.** The self-test needs no GPU and no Isaac Lab.
+
+```bash
+git clone https://github.com/kabilankb/isaac-claw-perplexity ~/isaac-claw-perplexity
+cd ~/isaac-claw-perplexity
+agents/perplexity/selftest.sh
+```
+
+**4. Start the control server** in a terminal and leave it running.
+
+```bash
+agents/perplexity/start.sh
+```
+
+It finds Isaac Lab in `~/IsaacLab` (a uv `.venv`, or a conda env that has it installed). Override with `ISAAC_LAB3_DIR` and `ISAAC_LAB3_PYTHON`.
+
+**5. Add the MCP server in Perplexity:** Settings → MCP servers → Add MCP server → Local (stdio).
+
+| Field | Value |
+|---|---|
+| Name | `isaac` |
+| Command | the absolute path from `which node`, for example `/usr/bin/node` |
+| Arguments | `/home/YOU/isaac-claw-perplexity/agents/perplexity/isaac-mcp-local.mjs` |
+
+**6. Import the skill:** Plugins → add the folder `agents/perplexity/plugin`.
+
+**7. Ask.** Start a new session, pick PPLX 27B under Local, and try:
+
+```
+what can I train?
+train the microduck to walk on flat ground
+how is the training going?
+is the policy any good?
+record a video of it
+```
+
+To keep every step on the device, set cloud models, web search and web connectors to "Never allow" under Settings → Local Inference.
+
+## Adding a task
+
+Add an entry to `isaac_lab/envs_registry.json` with an `id` that your Isaac Lab checkout registers, then restart the control server. Task ids differ between Isaac Lab versions; `start.sh` prints the checkout it uses.
+
+## Limits
+
+- Tested end to end on the MicroDuck flat-terrain task. The other listed tasks (G1, H1, Cassie, Go2, ANYmal-D) depend on the ids in your Isaac Lab version.
+- Evaluation reads training metrics. It does not run a separate held-out test suite.
+- `play_policy` and `record_video` default to the most-trained run, which is not always the best one. Pass a checkpoint from `list_runs` to choose.
+- The laptop serves one model request at a time with a 64K context, so this is a single agent.
+- The full Isaac Sim renderer does not fit next to the model in 24 GB; the viewer is the lightweight web one.
+- The control server also contains a sim-to-real pipeline from an earlier project. It is not exposed to Perplexity and is not part of this entry.
+
+## Repository layout
+
+```
+agents/perplexity/
+  start.sh                 start the control server
+  selftest.sh              no-GPU check of the server and the MCP tools
+  isaac-mcp-local.mjs      MCP server (stdio) for Perplexity
+  plugin/                  plugin.json + skills/isaac-claw/SKILL.md
+isaac_sim/scripts/isaac_control_server.py
+isaac_lab/envs_registry.json            the tasks offered to the model
+isaac_lab/scripts/isaaclab3_launch.py   wrapper around the isaaclab CLI
+policies/                               tuning guides served by tuning_guide
+docs/                                   the project page
+```
+
+## Credits
+
+[Isaac Lab](https://github.com/isaac-sim/IsaacLab) and [Newton](https://github.com/newton-physics/newton) for simulation, [RSL-RL](https://github.com/leggedrobotics/rsl_rl) for training, and the MicroDuck open robot and its Isaac Lab task.
+
+This is an independent community project by Kabilan KB. It is not an official product of Dell Technologies, NVIDIA or Perplexity, and none of them endorse it.
+
+## License
+
+Apache 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).

@@ -1,0 +1,95 @@
+{
+  "_comment": "Isaac Lab 3 tasks the control server may launch. 'id' must match a task registered in your Isaac Lab checkout. Add a task here to make it trainable from Perplexity.",
+  "environments": [
+    {
+      "id": "IsaacContrib-Velocity-Flat-MicroDuck",
+      "robot": "MicroDuck",
+      "category": "biped",
+      "terrain": "flat",
+      "launcher": "isaaclab3",
+      "default_overrides": [
+        "presets=backlash"
+      ]
+    },
+    {
+      "id": "IsaacContrib-Velocity-Rough-MicroDuck",
+      "robot": "MicroDuck",
+      "category": "biped",
+      "terrain": "rough",
+      "launcher": "isaaclab3",
+      "default_overrides": [
+        "presets=backlash"
+      ]
+    },
+    {
+      "id": "Isaac-Velocity-Flat-G1",
+      "robot": "Unitree G1",
+      "category": "humanoid",
+      "terrain": "flat",
+      "launcher": "isaaclab3"
+    },
+    {
+      "id": "Isaac-Velocity-Rough-G1",
+      "robot": "Unitree G1",
+      "category": "humanoid",
+      "terrain": "rough",
+      "launcher": "isaaclab3"
+    },
+    {
+      "id": "Isaac-Velocity-Flat-H1",
+      "robot": "Unitree H1",
+      "category": "humanoid",
+      "terrain": "flat",
+      "launcher": "isaaclab3"
+    },
+    {
+      "id": "Isaac-Velocity-Rough-H1",
+      "robot": "Unitree H1",
+      "category": "humanoid",
+      "terrain": "rough",
+      "launcher": "isaaclab3"
+    },
+    {
+      "id": "Isaac-Velocity-Flat-Cassie",
+      "robot": "Agility Cassie",
+      "category": "biped",
+      "terrain": "flat",
+      "launcher": "isaaclab3"
+    },
+    {
+      "id": "Isaac-Velocity-Rough-Cassie",
+      "robot": "Agility Cassie",
+      "category": "biped",
+      "terrain": "rough",
+      "launcher": "isaaclab3"
+    },
+    {
+      "id": "Isaac-Velocity-Flat-UnitreeGo2",
+      "robot": "Unitree Go2",
+      "category": "quadruped",
+      "terrain": "flat",
+      "launcher": "isaaclab3"
+    },
+    {
+      "id": "Isaac-Velocity-Rough-UnitreeGo2",
+      "robot": "Unitree Go2",
+      "category": "quadruped",
+      "terrain": "rough",
+      "launcher": "isaaclab3"
+    },
+    {
+      "id": "Isaac-Velocity-Flat-AnymalD",
+      "robot": "ANYbotics ANYmal-D",
+      "category": "quadruped",
+      "terrain": "flat",
+      "launcher": "isaaclab3"
+    },
+    {
+      "id": "Isaac-Velocity-Rough-AnymalD",
+      "robot": "ANYbotics ANYmal-D",
+      "category": "quadruped",
+      "terrain": "rough",
+      "launcher": "isaaclab3"
+    }
+  ]
+}
