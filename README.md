@@ -154,7 +154,7 @@ It finds Isaac Lab in `~/IsaacLab` (a uv `.venv`, or a conda env that has it ins
 | Command | the absolute path from `which node`, for example `/usr/bin/node` |
 | Arguments | `/home/YOU/isaac-claw-perplexity/agents/perplexity/isaac-mcp-local.mjs` |
 
-**6. Import the skill:** Plugins → add the folder `agents/perplexity/plugin`.
+**6. Import the skill:** Plugins → upload `dist/isaac-claw-plugin.zip`. The upload dialog takes a zip with `plugin.json` at its root, not a folder. Uploading only `agents/perplexity/plugin/skills/isaac-claw/SKILL.md` also works.
 
 **7. Ask.** Start a new session, pick PPLX 27B under Local, and try:
 
