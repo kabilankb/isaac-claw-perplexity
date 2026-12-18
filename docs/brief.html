@@ -2,7 +2,7 @@
 <style>
 @page{size:Letter;margin:0.42in 0.55in}
 *{box-sizing:border-box}
-body{margin:0;font:8.6pt/1.32 "Helvetica Neue",Arial,sans-serif;color:#14201f}
+body{margin:0;font:8.5pt/1.31 "Helvetica Neue",Arial,sans-serif;color:#14201f}
 .top{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2.5px solid #20808d;padding-bottom:6px;margin-bottom:9px}
 h1{font-size:19pt;margin:0;letter-spacing:-.01em}
 .tag{font-size:8pt;letter-spacing:.12em;text-transform:uppercase;color:#14606b;font-weight:700;margin:0 0 2px}
@@ -34,7 +34,7 @@ b{color:#0f2a2e}
 <tr><td>Watch it and tell me what is wrong</td><td>Reads a motion-trail picture of the robot, names one symptom, proposes one change, retrains</td></tr>
 <tr><td>Show me the robot walking</td><td>Live 3D web viewer, or a saved mp4</td></tr></table>
 <h2>The problem and who it is for</h2>
-<p>Teaching a robot to walk in simulation is a known recipe, but running it takes a specialist: a training run is a long command of flags and overrides, tuning means choosing among dozens of knobs, and judging a policy means reading thousands of log lines.</p>
+<p>Teaching a robot to walk in simulation is a known recipe, but running it takes a specialist: long commands of flags and overrides, dozens of tuning knobs, and thousands of log lines to judge a policy.</p>
 <p>It is for <b>students, hobbyists and small robotics labs</b> who own a capable workstation and an open robot but have no reinforcement-learning engineer. Robot designs, training data and checkpoints stay on their own machine.</p>
 <h2>Results on the laptop</h2>
 <p>Measured 18 Dec 2026 with PPLX 27B loaded throughout. Task: MicroDuck, flat terrain.</p>
@@ -63,7 +63,7 @@ b{color:#0f2a2e}
 <tr><td>CPU / memory</td><td>Intel Core Ultra 9 285HX, 128 GB</td></tr>
 <tr><td>Storage / OS</td><td>2 TB NVMe, Ubuntu 24.04.4, driver 595.99</td></tr>
 <tr><td>Software</td><td>Perplexity 26.12.1, Isaac Lab 3.0, Newton, PyTorch 2.11, RSL-RL 5.5</td></tr></table>
-<p>The 24 GB GPU is what makes this possible: it holds the model and the full training batch at once, so a laptop does the work of a model server plus a training node.</p>
+<p>The 24 GB GPU holds the model and the full training batch at once, so one laptop does the work of a model server plus a training node.</p>
 <h2>Limits</h2>
 <p>Tested end to end on one robot (MicroDuck, flat terrain). Evaluation reads training metrics, not a held-out test suite. Deployment to a physical robot is outside this entry.</p>
 </div></div>
