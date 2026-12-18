@@ -122,8 +122,13 @@ footer{padding:36px 0 60px;color:var(--mute);font-size:14.5px}
 
 <section id="chat"><div class="wrap">
 <h2>See it in the chat</h2>
-<p class="sub">A screen recording of Perplexity Portable Computer on the laptop, with PPLX 27B running locally. The only edit is a cut of about 30 seconds spent waiting on an approval prompt.</p>
-<figure><video controls muted playsinline preload="metadata" poster="media/perplexity-chat-poster.jpg"><source src="media/perplexity-chat.mp4" type="video/mp4"></video><figcaption>Two requests. <i>What can I train?</i> calls <code>list_tasks</code> and answers in 7 seconds with the 12 tasks. <i>Train the microduck to walk on flat ground</i> calls <code>train_task</code> with 4,096 robots, asks for approval, then checks <code>training_status</code>. The panels show the local agent at 43 tokens per second, the GPU at 97%, 0.00 credits and the banner "You're working locally".</figcaption></figure>
+<p class="sub">A screen recording of Perplexity Portable Computer on the laptop, with PPLX 27B running locally. It is one session; the only edits are cuts where the screen sat waiting on an approval prompt or a finished answer.</p>
+<figure><video controls muted playsinline preload="metadata" poster="media/perplexity-chat-poster.jpg"><source src="media/perplexity-chat.mp4" type="video/mp4"></video><figcaption>Four requests in 1 minute 46 seconds.
+<b>What can I train?</b> calls <code>list_tasks</code> and answers in 7 seconds.
+<b>Train the microduck to walk on flat ground</b> calls <code>train_task</code> with 4,096 robots and asks for approval.
+<b>How is the training going?</b> calls <code>training_status</code>: iteration 123 of 1,500, mean reward 76.55, 56% of episodes surviving.
+<b>Play the policy with the viewer</b> is refused by the one-GPU-job rule, so the agent offers to stop training or wait, and asks first.
+The panels show 43 tokens per second, the GPU at 97%, 0.00 credits and "You're working locally".</figcaption></figure>
 </div></section>
 
 <section id="results"><div class="wrap">

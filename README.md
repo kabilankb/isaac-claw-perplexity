@@ -6,7 +6,7 @@
 
 [![The trained MicroDuck policy walking](docs/media/microduck-poster.jpg)](https://kabilankb.github.io/isaac-claw-perplexity/#results)
 
-**Screen recording of the chat:** [watch on the project page](https://kabilankb.github.io/isaac-claw-perplexity/#chat) or open [`docs/media/perplexity-chat.mp4`](docs/media/perplexity-chat.mp4). PPLX 27B lists the trainable tasks in 7 seconds, then starts a 4,096-robot MicroDuck training run through the `isaac` tools, with 0.00 credits used.
+**Screen recording of the chat:** [watch on the project page](https://kabilankb.github.io/isaac-claw-perplexity/#chat) or open [`docs/media/perplexity-chat.mp4`](docs/media/perplexity-chat.mp4). In one session PPLX 27B lists the trainable tasks, starts a 4,096-robot MicroDuck training run, reports its progress, and declines to start a second GPU job without asking. 0.00 credits used.
 
 [![Perplexity Portable Computer starting a training run through the isaac tools](docs/media/perplexity-chat-poster.jpg)](https://kabilankb.github.io/isaac-claw-perplexity/#chat)
 
