@@ -62,21 +62,6 @@ You talk to Perplexity. The local model picks one tool. Ordinary code does the w
 | *Did it help?* | `compare_runs` | Two runs side by side, with the change in fall rate and which is better |
 | *Stop it* | `stop_job` | Stops the job and frees the GPU |
 
-## Next step: import assets and set up the environment
-
-The same approach now starts one step earlier. A companion project, **[SimReady Perplexity Agent](https://github.com/kabilankb/simready-perplexity-agent)** ([page](https://kabilankb.github.io/simready-perplexity-agent/)), lets the agent fetch robots and objects from NVIDIA SimReady Central, then set up both a simulation scene and a training environment in Isaac Lab, from one request.
-
-| Simulation scene | Training environment |
-|---|---|
-| ![SO-101 arm on a stainless table with a torx screwdriver](docs/media/simready-scene.jpg) | ![Lite3 quadrupeds walking, as a motion trail](docs/media/simready-lite3.jpg) |
-| "Put the SO-101 arm on a stainless table with a torx screwdriver, and test it." Three imported assets, laid out, launched and checked: PASS in 21 seconds | "Set up the Lite3 on flat ground, pick the best algorithm and train it." Imported, set up and trained to walk in under 11 minutes; 98.9% of episodes finishing |
-
-- **Import:** searches SimReady Central, downloads each asset at a pinned revision, and reads the robot's joints, limits, feet and mass from its USD file.
-- **Simulation scene:** lays out any robot with any props, launches the scene and tests the physics.
-- **Training environment:** builds a walking task for a four-legged robot, picks a training configuration by short trials, and trains it.
-
-It is a separate project with its own code. It also runs on the Dell Pro Max with GB10, with NVIDIA Nemotron 3.5 Bolt 74B as the local model. Scenes and training run in Isaac Lab with the Newton physics engine. The Lite3 asset is by DEEP Robotics (CC-BY-4.0).
-
 ## The agent watches the robot and fixes it
 
 PPLX 27B can read images, so the agent does not stop at numbers. It looks at the robot, names what is wrong, proposes one change, retrains from that policy and looks again.
