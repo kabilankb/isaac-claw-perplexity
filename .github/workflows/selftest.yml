@@ -1,0 +1,24 @@
+name: Self-test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  selftest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Control server and MCP tools (no GPU, no Isaac Lab)
+        run: bash agents/perplexity/selftest.sh
+      - name: Python and JavaScript syntax
+        run: |
+          python -m py_compile isaac_sim/scripts/isaac_control_server.py isaac_lab/scripts/*.py
+          node --check agents/perplexity/isaac-mcp-local.mjs

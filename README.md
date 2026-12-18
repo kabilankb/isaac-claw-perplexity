@@ -2,6 +2,8 @@
 
 **Train, tune, test and evaluate robot policies in NVIDIA Isaac Lab by talking to Perplexity Portable Computer.** The PPLX 27B model, the simulator and the training all run on one Dell laptop GPU. Nothing goes to the cloud.
 
+[![Self-test](https://github.com/kabilankb/isaac-claw-perplexity/actions/workflows/selftest.yml/badge.svg)](https://github.com/kabilankb/isaac-claw-perplexity/actions/workflows/selftest.yml)
+
 **[Project page](https://kabilankb.github.io/isaac-claw-perplexity/)** · [One-page brief (PDF)](docs/Isaac_Claw_brief.pdf) · [Setup](#setup) · [Results](#results-on-the-laptop) · [How it works](#how-it-works)
 
 [![The trained MicroDuck policy walking](docs/media/microduck-poster.jpg)](https://kabilankb.github.io/isaac-claw-perplexity/#results)
