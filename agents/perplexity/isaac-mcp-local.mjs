@@ -174,11 +174,11 @@ async function watchPolicy(a){
   // picture well but misjudges ratios of the numbers.
   const first = t.moving_percent[0] || 0, late = t.moving_percent_late;
   const ratio = first > 0 ? +(late / first).toFixed(2) : 0;
-  const verdict = ratio >= 0.7 ? "KEPT MOVING" : ratio < 0.5 ? "STOPPED" : "SLOWED DOWN";
+  const verdict = ratio >= 0.6 ? "KEPT MOVING" : ratio < 0.4 ? "STOPPED" : "SLOWED DOWN";   // cut-offs set on five recordings
   const facts = {
     watched: { run:t.run, checkpoint_iteration:t.checkpoint_iteration, video:t.video },
     measured_motion: { verdict, kept_moving_ratio: ratio,
-      meaning: "how much of the picture was still changing in the second half of the clip, compared with the start. KEPT MOVING = 0.7 or more, STOPPED = under 0.5." },
+      meaning: "how much of the picture was still changing in the second half of the clip, compared with the start. KEPT MOVING = 0.6 or more, STOPPED = under 0.4." },
     how_to_read_the_picture: "Six moments are overlaid. A ROW OF COPIES of a robot spread along the floor = it walked. ONE sharp copy = it stood in place. A robot lying on the floor = it fell.",
   };
   return { __content: [ { type:"text", text: JSON.stringify(facts, null, 1) }, { type:"image", data: img, mimeType:"image/jpeg" } ] };

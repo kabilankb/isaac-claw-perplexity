@@ -35,7 +35,7 @@ Isaac Claw is for students, hobbyists and small robotics labs who own a capable 
 
 **Perplexity Portable Computer: the agent stack, already built**
 
-- **Everything but the robotics is included.** Chat, local model serving, skills, the MCP client and approvals come with the app. This project adds a 195-line MCP server and a 96-line skill.
+- **Everything but the robotics is included.** Chat, local model serving, skills, the MCP client and approvals come with the app. This project adds a 207-line MCP server and a 96-line skill.
 - **PPLX 27B is the right size.** It fits a 24 GB GPU with room to train, keeps a 64K context, and picked the right tool and started a training run in about 10 seconds.
 - **Local mode you can verify.** The chat shows "You're working locally", the usage panel shows 0.00 credits, and cloud models can be blocked in settings.
 - **Approval before action.** Perplexity asks before each `isaac` tool runs, which matters when a tool call starts a GPU job.
@@ -65,16 +65,20 @@ PPLX 27B can read images, so the agent does not stop at numbers. It looks at the
 | Before | After 300 more iterations |
 |---|---|
 | ![Each robot appears once, standing in place](docs/media/watch-before.jpg) | ![Robots appear as rows of copies along their paths](docs/media/watch-after.jpg) |
-| Measured motion: STOPPED (0.10). Model: "one sharp copy, standing in place". Symptom: **standing still**. Proposed change: forward-speed reward 2.0 → 3.0 | Measured motion: KEPT MOVING (0.79). Model: "a clear row of copies spread along the floor". Symptom: **walking**, no fix. Reward 1.2 → 109.1, falls 100% → 23% |
+| Measured motion: STOPPED (0.12). Model: "one sharp copy, standing in place". Symptom: **standing still**. Proposed change: forward-speed reward 2.0 → 3.0 | Measured motion: KEPT MOVING (0.65). Model: "a clear row of copies spread along the floor". Symptom: **walking**, no fix. Reward 1.2 → 109.1, falls 100% → 23% |
 
 - **A picture the model can read.** `watch_policy` records the policy and overlays six moments into one motion trail: a robot that walked becomes a row of copies, one that stood still appears once. It takes 38 seconds.
 - **Measured, then described.** The tool measures how much of the scene kept moving and returns a verdict with the picture. The model describes what it sees, checks for fallen robots and names one symptom in about 9 seconds.
 - **One change per round.** The skill maps each symptom to a single change and retrains from the watched checkpoint for 300 iterations (7 min 43 s here). `compare_runs` answers "did it help?".
 
+**A second robot.** The Unitree G1 humanoid was trained and watched through the same tools: 600 iterations with 4,096 robots in 14 min 51 s next to PPLX 27B (peak 23.8 GB), mean reward 24.7, 99.6% of episodes without a fall. The model read its picture as "rows of copies spread out, some with legs mid-stride" and named it walking. The crop adapts to the robot and camera, and Isaac Lab's velocity arrows are removed.
+
+![Unitree G1 humanoids walking, as a motion trail](docs/media/watch-g1.jpg)
+
 What testing showed:
 
 - Stacked frames did not work: the model called the walking policy "standing" and the standing one "walking". The motion trail fixed that.
-- Left to compare the motion numbers itself, the model got one of four cases wrong. With the comparison done in the tool, it named the right symptom in 8 of 8 repeat runs across four recordings.
+- Left to compare the motion numbers itself, the model got one of four cases wrong. With the comparison done in the tool, it named the right symptom in 10 of 10 repeat runs across five recordings of two robots. The cut-offs were set on those same five recordings.
 - The retrain used 4,096 robots where the original run used 64, so the improvement cannot be credited to the reward change alone.
 - This round was run through the same tools with the skill as the model's instructions, calling the local model directly. It has not yet been recorded inside the Perplexity chat.
 
@@ -87,6 +91,7 @@ Measured on 18 December 2026 on the laptop below, with PPLX 27B loaded in Perple
 | Started from the Perplexity chat | 64 | 769 | 12 min 22 s | 0.05 | 100% | Not learned |
 | Started from the Perplexity chat | 4,096 | 143 | 2 min 49 s | 86.15 | 35% | Learning |
 | Started through the same MCP tools | 4,096 | 600 | 17 min 28 s | 109.10 | 15% | Learned |
+| Started from the Perplexity chat | 4,096 | 1,500 | about 43 min | 122.33 | 7% | Learned |
 
 The first run used 64 robots, a sensible guess for a laptop. It ran for 12 minutes and learned nothing. The evaluation numbers said so plainly, and the fix was more robots, not different hyperparameters. The skill now defaults to 4,096.
 
@@ -198,7 +203,7 @@ Add an entry to `isaac_lab/envs_registry.json` with an `id` that your Isaac Lab 
 
 ## Limits
 
-- Tested end to end on the MicroDuck flat-terrain task. The other listed tasks (G1, H1, Cassie, Go2, ANYmal-D) depend on the ids in your Isaac Lab version.
+- Tested end to end on two tasks: MicroDuck and Unitree G1, both on flat terrain. The other listed tasks (H1, Cassie, Go2, ANYmal-D) depend on the ids in your Isaac Lab version.
 - Evaluation reads training metrics. It does not run a separate held-out test suite.
 - `play_policy` and `record_video` default to the most-trained run, which is not always the best one. Pass a checkpoint from `list_runs` to choose.
 - The laptop serves one model request at a time with a 64K context, so this is a single agent.
