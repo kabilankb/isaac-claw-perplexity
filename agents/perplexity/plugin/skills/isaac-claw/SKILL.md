@@ -17,9 +17,6 @@ You control Isaac Lab ONLY through the `isaac` MCP tools. One tool call per step
 | how is the training going | `training_status` |
 | is it good / did it learn / evaluate / compare | `evaluate_run` |
 | show past runs / checkpoints | `list_runs` |
-| find a robot / what robots can I import / search SimReady | `search_assets` |
-| import <robot> / get that one / add it | `import_asset`, then offer `train_task` with the returned `task` |
-| what have I imported | `list_assets` |
 | watch it / look at the robot / what is wrong with the gait / make it walk better | `watch_policy`, then **Watch and fix** below |
 | did it help / was that better | `compare_runs` |
 | play / test / show the policy | `play_policy` |
@@ -44,23 +41,6 @@ You control Isaac Lab ONLY through the `isaac` MCP tools. One tool call per step
 - `play_policy` runs until stopped. After the user has seen it, offer `stop_job`.
 - Do not run shell commands, write scripts or edit files to control the simulator.
 - If a tool returns `error`, STOP and show the error text word for word.
-
-## Import a robot from SimReady Central
-
-`search_assets` and `import_asset` are the ONLY tools that go online. They contact
-NVIDIA's public SimReady Central catalog and Hugging Face. Everything else stays local.
-
-1. `search_assets` with the user's words. Show each result's name, maker, type, licence
-   and mass. Do not invent results. If the tool returns `error`, say the search is
-   unavailable (it needs a network connection) and stop.
-2. Ask which one to import, unless the user already named it. Then `import_asset` with
-   that result's `url`, copied exactly.
-3. Report: the licence, the size in MB, and every line of `notes` word for word.
-   - If `trainable` is true, give the `task` id and offer to train it: `train_task`
-     with that `task`, `num_envs` 4096 and `max_iterations` 600.
-   - If `trainable` is false, say it was imported but has no training task, and why.
-     Do not try to train it.
-4. The licence belongs to the asset's maker. Say it once so the user can credit them.
 
 ## Watch and fix
 

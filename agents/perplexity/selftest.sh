@@ -21,7 +21,7 @@ OUT="$( (printf '%s\n' "$REQ"; sleep 2) | ISAAC_CONTROL_PORT="$PORT" node "$HERE
 fail=0
 check() { if grep -q "$2" <<<"$OUT"; then echo "PASS  $1"; else echo "FAIL  $1"; fail=1; fi; }
 check "MCP handshake"            '"serverInfo":{"name":"isaac"'
-check "15 tools listed"          '"name":"import_asset"'
+check "12 tools listed"          '"name":"watch_policy"'
 check "task list is live"        'Isaac-Velocity'
 # With Isaac Lab installed the task ids are a fixed list; without it the tool must say why.
 if grep -q '"enum":\[' <<<"$OUT"; then echo "PASS  task ids offered as a fixed list"

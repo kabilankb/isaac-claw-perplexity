@@ -57,8 +57,8 @@ footer{padding:36px 0 60px;color:var(--mute);font-size:14.5px}
 <header class="hero"><div class="wrap">
 <p class="eyebrow">Sim2Real Perplexity Agent · Build with Perplexity</p>
 <h1>Train a robot by asking for it.</h1>
-<p class="lede">Sim2Real Perplexity Agent lets you set up, tune, test and evaluate robot training in NVIDIA Isaac Lab by talking to Perplexity Portable Computer. The PPLX 27B model, the simulator and the training all run on the single GPU of a Dell Pro Max 16 Plus. No cloud model is used.</p>
-<div class="btns"><a class="p" href="https://github.com/kabilankb/isaac-claw-perplexity">View the code</a><a class="s" href="Sim2Real_Perplexity_Agent_brief.pdf">One-page brief</a><a class="s" href="#why">Why Dell and Perplexity</a><a class="s" href="#simready">Import a robot</a><a class="s" href="#watch">Watch and fix</a><a class="s" href="#chat">Watch the chat</a><a class="s" href="#setup">Set it up</a><a class="s" href="#results">See the results</a></div>
+<p class="lede">Sim2Real Perplexity Agent lets you set up, tune, test and evaluate robot training in NVIDIA Isaac Lab by talking to Perplexity Portable Computer. The PPLX 27B model, the simulator and the training all run on the single GPU of a Dell Pro Max 16 Plus. Nothing goes to the cloud.</p>
+<div class="btns"><a class="p" href="https://github.com/kabilankb/isaac-claw-perplexity">View the code</a><a class="s" href="Sim2Real_Perplexity_Agent_brief.pdf">One-page brief</a><a class="s" href="#why">Why Dell and Perplexity</a><a class="s" href="#watch">Watch and fix</a><a class="s" href="#chat">Watch the chat</a><a class="s" href="#setup">Set it up</a><a class="s" href="#results">See the results</a></div>
 <div class="stats">
 <div class="stat"><b>4,096</b><span>simulated robots training next to the local model</span></div>
 <div class="stat"><b>17 min</b><span>from one sentence to a walking policy</span></div>
@@ -111,7 +111,7 @@ footer{padding:36px 0 60px;color:var(--mute);font-size:14.5px}
 <p class="tag">Perplexity Portable Computer</p>
 <h3>The agent stack, already built</h3>
 <ul>
-<li><b>Everything but the robotics is included.</b> Chat, local model serving, skills, the MCP client and approvals come with the app. This project adds a 212-line MCP server and a 116-line skill.</li>
+<li><b>Everything but the robotics is included.</b> Chat, local model serving, skills, the MCP client and approvals come with the app. This project adds a 207-line MCP server and a 96-line skill.</li>
 <li><b>PPLX 27B is the right size.</b> It fits a 24 GB GPU with room to train, keeps a 64K context, and picked the right tool and started a training run in about 10 seconds.</li>
 <li><b>Local mode you can verify.</b> The chat shows "You're working locally", the usage panel shows 0.00 credits, and cloud models can be blocked in settings.</li>
 <li><b>Approval before action.</b> Perplexity asks before each <code>isaac</code> tool runs, which matters when a tool call starts a GPU job.</li>
@@ -145,33 +145,6 @@ footer{padding:36px 0 60px;color:var(--mute);font-size:14.5px}
 <li>Left to compare the motion numbers itself, the model got one of four cases wrong. With the comparison done in the tool, it named the right symptom in 10 of 10 repeat runs across five recordings of two robots. The cut-offs were set on those same five recordings.</li>
 <li>The retrain used 4,096 robots where the original run used 64, so the improvement cannot be credited to the reward change alone.</li>
 <li>This round was run through the same tools with the skill as the model's instructions, calling the local model directly. It has not yet been recorded inside the Perplexity chat.</li>
-</ul>
-</div></section>
-
-<section id="simready"><div class="wrap">
-<h2>Import a robot from SimReady Central and train it</h2>
-<p class="sub">NVIDIA's SimReady Central is a public catalog of simulation-ready robots and objects from their makers. The agent can search it, import a robot, work out how to stand it up, and train it, without a hand-written config.</p>
-<div class="grid2">
-<figure><video controls muted loop playsinline preload="metadata" poster="media/lite3-poster.jpg"><source src="media/lite3-walk.mp4" type="video/mp4"></video><figcaption>DEEP Robotics Lite3, imported from SimReady Central and trained on this laptop. Asset by DEEP Robotics, CC-BY-4.0.</figcaption></figure>
-<figure><img src="media/watch-lite3.jpg" alt="Motion-trail picture of Lite3 quadrupeds walking in rows" style="width:100%;border-radius:12px;border:1px solid var(--line)"><figcaption>The same policy through <code>watch_policy</code>. Measured motion: KEPT MOVING (1.15). The model's reading: "a clear row of copies spread out along the floor, each one upright on its legs". Symptom: <span class="good">walking</span>.</figcaption></figure>
-</div>
-<div class="grid2" style="margin-top:20px">
-<div class="chat"><div class="u">Find me a quadruped robot</div><div class="t">search_assets { query: "quadruped robot" }</div><div class="a">Returns candidates with maker, type, licence and mass: Lite3, X30, M20 and others from DEEP Robotics, CC-BY-4.0.</div></div>
-<div class="chat"><div class="u">Import the Lite3 and train it</div><div class="t">import_asset { url: "..." } → train_task { task: "SimReady-Velocity-Flat-Lite3" }</div><div class="a">Downloads the 37 MB package at its pinned revision, reads the robot from its USD, and registers a task that is trainable straight away.</div></div>
-</div>
-<table style="margin-top:20px">
-<tr><th>Step</th><th>What happened with the Lite3</th></tr>
-<tr><td>Read from the USD</td><td>17 bodies, 12 revolute joints with limits and torque limits, four feet, root body, 11.9 kg. Nothing comes from a per-robot table.</td></tr>
-<tr><td>Derived</td><td>A standing pose from the joint limits (knee 1.55 rad, thigh −0.77 rad so the foot sits under the hip), a standing height of 0.31 m, and starting gains from the mass.</td></tr>
-<tr><td>Trained</td><td>600 iterations with 4,096 robots in 4 min 28 s, next to PPLX 27B, peaking at 23.5 GB.</td></tr>
-<tr><td>Result</td><td>Mean reward 36.3. 98.6% of episodes ran to the end and 1.4% ended in a fall.</td></tr>
-</table>
-<h3>Limits of the import</h3>
-<ul>
-<li>Automatic tasks cover four-legged robots. A humanoid (DEEP Robotics DR02) and a gripper (Robotiq Hand-E) imported correctly, and the tool said plainly that no training task was made for them.</li>
-<li>One quadruped has been trained end to end. The others in the catalog should work the same way but are untested.</li>
-<li>The gains are a starting point worked out from the robot's mass, not the maker's controller gains, and the tool says so in its notes.</li>
-<li>Searching and importing are the only steps that go online. They contact NVIDIA's public catalog and Hugging Face, and Perplexity asks before each one.</li>
 </ul>
 </div></section>
 
@@ -224,7 +197,7 @@ The panels show 43 tokens per second, the GPU at 97%, 0.00 credits and "You're w
 <rect x="14" y="110" width="104" height="64" rx="10" class="box"/><text x="66" y="138" text-anchor="middle" class="bt">You</text><text x="66" y="157" text-anchor="middle" class="bs">plain words</text>
 <rect x="174" y="60" width="200" height="74" rx="10" class="boxm"/><text x="274" y="90" text-anchor="middle" class="bt">Perplexity Portable</text><text x="274" y="109" text-anchor="middle" class="bt">Computer</text><text x="274" y="126" text-anchor="middle" class="bs">harness · Local mode</text>
 <rect x="174" y="176" width="200" height="74" rx="10" class="boxm"/><text x="274" y="206" text-anchor="middle" class="bt">PPLX 27B</text><text x="274" y="225" text-anchor="middle" class="bs">llama.cpp · 127.0.0.1</text><text x="274" y="241" text-anchor="middle" class="bs">64K context · reads images</text>
-<rect x="430" y="60" width="180" height="74" rx="10" class="box"/><text x="520" y="90" text-anchor="middle" class="bt">isaac MCP server</text><text x="520" y="109" text-anchor="middle" class="bs">15 tools · stdio</text><text x="520" y="126" text-anchor="middle" class="bs">+ isaac-claw skill</text>
+<rect x="430" y="60" width="180" height="74" rx="10" class="box"/><text x="520" y="90" text-anchor="middle" class="bt">isaac MCP server</text><text x="520" y="109" text-anchor="middle" class="bs">12 tools · stdio</text><text x="520" y="126" text-anchor="middle" class="bs">+ isaac-claw skill</text>
 <rect x="660" y="60" width="270" height="74" rx="10" class="box"/><text x="795" y="90" text-anchor="middle" class="bt">Isaac Control Server</text><text x="795" y="109" text-anchor="middle" class="bs">one GPU job at a time · validates</text><text x="795" y="126" text-anchor="middle" class="bs">tasks and knobs · parses logs</text>
 <rect x="660" y="176" width="270" height="74" rx="10" class="box"/><text x="795" y="206" text-anchor="middle" class="bt">Isaac Lab 3 + Newton + RSL-RL</text><text x="795" y="225" text-anchor="middle" class="bs">4,096 robots · checkpoints</text><text x="795" y="241" text-anchor="middle" class="bs">ONNX export · video</text>
 <path d="M118 142 L172 100" class="arr"/><path d="M274 134 L274 174" class="arr"/><path d="M274 176 L274 136" class="arr"/><path d="M374 97 L428 97" class="arr"/><path d="M610 97 L658 97" class="arr"/><path d="M795 134 L795 174" class="arr"/>
@@ -232,7 +205,7 @@ The panels show 43 tokens per second, the GPU at 97%, 0.00 credits and "You're w
 </div>
 <div class="grid3" style="margin-top:20px">
 <div class="card"><h3>Tools the model cannot misuse</h3><p>Task ids are fetched live and offered as a fixed list. Unknown knobs are refused and reported, because one bad override would abort the run.</p></div>
-<div class="card"><h3>A short skill</h3><p>116 lines tell the model which tool fits which request, which defaults to use, and how to turn metrics into a verdict.</p></div>
+<div class="card"><h3>A short skill</h3><p>96 lines tell the model which tool fits which request, which defaults to use, and how to turn metrics into a verdict.</p></div>
 <div class="card"><h3>Deterministic underneath</h3><p>Launching, stopping, log parsing and checkpoint selection are plain Python. The model plans and explains; it never writes the training command.</p></div>
 </div>
 </div></section>
@@ -284,7 +257,7 @@ Arguments:  /home/YOU/isaac-claw-perplexity/agents/perplexity/isaac-mcp-local.mj
 <section><div class="wrap">
 <h2>Limits</h2>
 <ul>
-<li>Tested end to end on three robots on flat terrain: MicroDuck, Unitree G1 and an imported DEEP Robotics Lite3. The task list also offers H1, Cassie, Go2 and ANYmal-D; those ids must match your Isaac Lab version.</li>
+<li>Tested end to end on two tasks: MicroDuck and Unitree G1, both on flat terrain. The task list also offers H1, Cassie, Go2 and ANYmal-D; those ids must match your Isaac Lab version.</li>
 <li>Evaluation reads training metrics. It does not run a separate held-out test suite.</li>
 <li><code>play_policy</code> and <code>record_video</code> default to the most-trained run, which is not always the best one. Pass a checkpoint from <code>list_runs</code> to choose.</li>
 <li>The laptop runs one model request at a time with a 64K context, so this is a single agent, not a crew.</li>
