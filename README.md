@@ -22,6 +22,23 @@ Teaching a robot to walk in simulation is a solved recipe. Running the recipe is
 
 Isaac Claw is for students, hobbyists and small robotics labs who own a capable workstation and an open robot, and do not have a reinforcement-learning engineer. Robot designs and training data stay on the machine that owns them.
 
+## Why a Dell workstation and Perplexity
+
+**Dell Pro Max 16 Plus: a robot-learning lab that fits in a bag**
+
+- **24 GB RTX PRO 5000 Blackwell.** It holds the 16.8 GB model and 4,096 training robots together, peaking at 23.98 GB. That is the whole demo on one GPU.
+- **Workstation speed on a laptop.** 58,500 to 74,700 simulation steps per second while the model stays loaded, and a walking policy in 17 minutes.
+- **128 GB of memory and a Core Ultra 9 285HX.** The simulator, the trainer, the model server and the desktop run side by side without swapping.
+- **No cloud GPU to rent.** Robot designs, training data and checkpoints stay on a machine you own.
+
+**Perplexity Portable Computer: the agent stack, already built**
+
+- **Everything but the robotics is included.** Chat, local model serving, skills, the MCP client and approvals come with the app. This project adds a 137-line MCP server and a 54-line skill.
+- **PPLX 27B is the right size.** It fits a 24 GB GPU with room to train, keeps a 64K context, and picked the right tool and started a training run in about 10 seconds.
+- **Local mode you can verify.** The chat shows "You're working locally", the usage panel shows 0.00 credits, and cloud models can be blocked in settings.
+- **Approval before action.** Perplexity asks before each `isaac` tool runs, which matters when a tool call starts a GPU job.
+- **Local tools reach the hardware.** Local MCP servers run outside the sandbox, so the agent can drive the simulator directly.
+
 ## What it does
 
 You talk to Perplexity. The local model picks one tool. Ordinary code does the work.
