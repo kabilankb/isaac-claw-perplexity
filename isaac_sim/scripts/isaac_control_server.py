@@ -17,6 +17,9 @@ full Isaac control API:
     GET  /runs            past train/play logs, newest first (for replay)
     GET  /events?since=N  recent POSTs (tool calls) as they happen, for live UIs
     GET  /video/latest    newest play recording (mp4) from POST /record
+    GET  /assets/search?q=&limit=   search SimReady Central (the one online call)
+    GET  /assets          robots imported so far
+    POST /assets/import   {url, max_mb?}  download a SimReady package and make its task
     GET  /trail?frames=N  the newest recording as one motion-trail picture (base64 jpeg)
     GET  /compare?a=&b=   two training runs side by side, with a verdict
     GET  /checkpoints?task=  trained runs of an Isaac Lab 3 task, most-trained first
@@ -98,6 +101,10 @@ LAB3_DIR = Path(os.environ.get("ISAAC_LAB3_DIR", os.path.expanduser("~/projects/
 # Override when Isaac Lab 3 lives in a conda env instead of a uv .venv (e.g. the GB10).
 LAB3_PYTHON = Path(os.environ.get("ISAAC_LAB3_PYTHON") or (LAB3_DIR / ".venv" / "bin" / "python"))
 LAB3_LAUNCH = LAB_DIR / "scripts" / "isaaclab3_launch.py"
+# Robots imported from SimReady Central (https://huggingface.co/spaces/nvidia/simready-central).
+ASSETS_DIR = Path(os.environ.get("ISAAC_CLAW_ASSETS", CLAW_DIR / "assets"))
+IMPORT_SCRIPT = LAB_DIR / "scripts" / "simready_import.py"
+SIMREADY_SERVICE = os.environ.get("SIMREADY_SERVICE", "https://nvidia-simready-central.hf.space")
 # Viewer for gui=true runs: "viser" (web, shown in web/console) or "newton_gl" (desktop window).
 LAB3_VIZ = os.environ.get("ISAAC_LAB3_VIZ", "viser")
 VISER_PORT = int(os.environ.get("ISAAC_VISER_PORT", "8012"))
@@ -171,11 +178,22 @@ def knob_to_override(k, v):
 # --------------------------------------------------------------------------- #
 # Registries
 # --------------------------------------------------------------------------- #
+def imported_robots():
+    try:
+        return json.loads((ASSETS_DIR / "registry.json").read_text()).get("robots", [])
+    except (OSError, json.JSONDecodeError):
+        return []
+
+
 def load_envs():
     reg = LAB_DIR / "envs_registry.json"
-    if reg.exists():
-        return json.loads(reg.read_text()).get("environments", [])
-    return []
+    envs = json.loads(reg.read_text()).get("environments", []) if reg.exists() else []
+    for r in imported_robots():            # each trainable import is a task of its own
+        if r.get("trainable"):
+            envs.append({"id": f"SimReady-Velocity-Flat-{r['name']}", "robot": r["name"],
+                         "category": (r.get("robot_type") or "legged").lower(), "terrain": "flat",
+                         "launcher": "isaaclab3", "source": "simready-central", "license": r.get("license")})
+    return envs
 
 
 def list_scenes():
@@ -236,6 +254,51 @@ def mark_availability(envs):
 ENVIRONMENTS = mark_availability(load_envs())
 VALID_IDS = {e["id"] for e in ENVIRONMENTS}
 ENV_BY_ID = {e["id"]: e for e in ENVIRONMENTS}
+
+def refresh_envs():
+    """Re-read the task list, so a robot imported a moment ago is trainable without a restart."""
+    global ENVIRONMENTS, VALID_IDS, ENV_BY_ID
+    ENVIRONMENTS = mark_availability(load_envs())
+    VALID_IDS = {e["id"] for e in ENVIRONMENTS}
+    ENV_BY_ID = {e["id"]: e for e in ENVIRONMENTS}
+
+
+def simready_search(query, limit=5):
+    """Search SimReady Central. This is the one call that leaves the machine: it sends the
+    query text to NVIDIA's public catalog service and returns candidates with their metadata."""
+    from urllib.parse import urlencode
+    url = f"{SIMREADY_SERVICE}/search?" + urlencode({"description": query, "limit": max(1, min(int(limit), 10)),
+                                                     "return_metadata": "true", "return_root_prims": "true"})
+    with urllib.request.urlopen(url, timeout=60) as r:
+        hits = json.load(r)
+    out = []
+    for h in hits:
+        props = ((h.get("root_prims") or [{}])[0].get("properties") or {})
+        m = re.search(r"/datasets/([^/]+)/([^/]+)/blob/([0-9a-f]+)/(.*)$", h.get("url", ""))
+        ext = props.get("simready_metadata_asset_extents")
+        out.append({"name": props.get("simready_metadata_asset_name") or (Path(m.group(4)).stem if m else None),
+                    "by": props.get("simready_metadata_author") or (m.group(1) if m else None),
+                    "type": props.get("isaac:robotType") or props.get("simready_metadata_asset_type"),
+                    "license": props.get("simready_metadata_asset_license"),
+                    "mass_kg": round(float(props["simready_metadata_mass"]), 2) if props.get("simready_metadata_mass") else None,
+                    "size_m": ext, "joints": len((props.get("isaac:physics:robotJoints") or "").split(",")) if props.get("isaac:physics:robotJoints") else None,
+                    "url": h.get("url")})
+    return out
+
+
+def simready_import(url, max_mb=600):
+    if not LAB3_PYTHON.exists():
+        raise LaunchError(f"Isaac Lab 3 python missing: {LAB3_PYTHON}")
+    r = subprocess.run([str(LAB3_PYTHON), str(IMPORT_SCRIPT), url, "--assets-dir", str(ASSETS_DIR),
+                        "--max-mb", str(max_mb)], capture_output=True, text=True, timeout=1500)
+    line = (r.stdout.strip().splitlines() or [""])[-1]
+    try:
+        out = json.loads(line)
+    except json.JSONDecodeError:
+        raise LaunchError(f"import failed: {(r.stderr or r.stdout).strip()[-400:]}")
+    refresh_envs()
+    return out
+
 
 # Recent POSTs, so a UI can show "calling isaac__train_task…" while an agent turn runs.
 EVENTS = []
@@ -1045,6 +1108,7 @@ class Handler(BaseHTTPRequestHandler):
         path, _, qs = self.path.partition("?")
         q = dict(p.split("=", 1) for p in qs.split("&") if "=" in p)
         if self.path == "/envs":
+            refresh_envs()
             avail = sum(1 for e in ENVIRONMENTS if e.get("available"))
             self._respond(200, {"environments": ENVIRONMENTS, "count": len(ENVIRONMENTS),
                                 "available": avail})
@@ -1065,6 +1129,17 @@ class Handler(BaseHTTPRequestHandler):
             self._respond(200, pipeline_view())
         elif path == "/checkpoints":
             self._respond(200, {"task": q.get("task"), "runs": lab3_checkpoints(q.get("task"))[:20]})
+        elif path == "/assets/search":
+            from urllib.parse import unquote_plus
+            try:
+                self._respond(200, {"service": SIMREADY_SERVICE,
+                                    "results": simready_search(unquote_plus(q.get("q", "")), q.get("limit", 5))})
+            except Exception as e:   # offline, timeout, service down: say so, do not guess
+                self._respond(502, {"error": f"SimReady Central search failed: {type(e).__name__}: {e}"})
+        elif path == "/assets":
+            self._respond(200, {"imported": [{k: r.get(k) for k in ("name", "trainable", "robot_type", "license",
+                                              "owner", "megabytes", "mass", "usd_path", "source_url")}
+                                             for r in imported_robots()]})
         elif path == "/trail":
             try:
                 self._respond(200, motion_trail(q.get("video"), q.get("frames", 6)))
@@ -1143,6 +1218,11 @@ class Handler(BaseHTTPRequestHandler):
             return self._respond(500, {"error": f"{type(e).__name__}: {e}"})
 
     def _post(self, body):
+        refresh_envs()
+        if self.path == "/assets/import":
+            if not body.get("url"):
+                return self._respond(400, {"error": "missing 'url' (take it from /assets/search)"})
+            return self._respond(200, simready_import(body["url"], body.get("max_mb", 600)))
         if self.path == "/open":
             return self._open(body)
         if self.path == "/sim/launch":

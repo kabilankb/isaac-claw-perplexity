@@ -1,6 +1,6 @@
 # Sim2Real Perplexity Agent
 
-**Train, tune, test and evaluate robot policies in NVIDIA Isaac Lab by talking to Perplexity Portable Computer.** The PPLX 27B model, the simulator and the training all run on one Dell laptop GPU. Nothing goes to the cloud.
+**Train, tune, test and evaluate robot policies in NVIDIA Isaac Lab by talking to Perplexity Portable Computer.** The PPLX 27B model, the simulator and the training all run on one Dell laptop GPU. No cloud model is used.
 
 [![Self-test](https://github.com/kabilankb/isaac-claw-perplexity/actions/workflows/selftest.yml/badge.svg)](https://github.com/kabilankb/isaac-claw-perplexity/actions/workflows/selftest.yml)
 
@@ -35,7 +35,7 @@ Sim2Real Perplexity Agent is for students, hobbyists and small robotics labs who
 
 **Perplexity Portable Computer: the agent stack, already built**
 
-- **Everything but the robotics is included.** Chat, local model serving, skills, the MCP client and approvals come with the app. This project adds a 207-line MCP server and a 96-line skill.
+- **Everything but the robotics is included.** Chat, local model serving, skills, the MCP client and approvals come with the app. This project adds a 212-line MCP server and a 116-line skill.
 - **PPLX 27B is the right size.** It fits a 24 GB GPU with room to train, keeps a 64K context, and picked the right tool and started a training run in about 10 seconds.
 - **Local mode you can verify.** The chat shows "You're working locally", the usage panel shows 0.00 credits, and cloud models can be blocked in settings.
 - **Approval before action.** Perplexity asks before each `isaac` tool runs, which matters when a tool call starts a GPU job.
@@ -54,9 +54,35 @@ You talk to Perplexity. The local model picks one tool. Ordinary code does the w
 | *Is the policy any good?* | `evaluate_run` | Reward trend, share of episodes that fell or survived, a verdict |
 | *Show past runs* | `list_runs` | Logs and trained checkpoints |
 | *Show me the robot walking* | `play_policy` / `record_video` | Live web viewer, or an mp4 |
+| *Find me a quadruped robot* | `search_assets` | Searches NVIDIA SimReady Central: name, maker, type, licence, mass |
+| *Import the Lite3 and train it* | `import_asset`, then `train_task` | Downloads the package, reads the robot from its USD, creates a task for it |
 | *Watch it and tell me what is wrong* | `watch_policy` | Records the policy and returns a motion-trail picture plus measured motion; the model names one symptom and one change |
 | *Did it help?* | `compare_runs` | Two runs side by side, with the change in fall rate and which is better |
 | *Stop it* | `stop_job` | Stops the job and frees the GPU |
+
+## Import a robot from SimReady Central and train it
+
+[SimReady Central](https://huggingface.co/spaces/nvidia/simready-central) is NVIDIA's public catalog of simulation-ready robots and objects from their makers. The agent can search it, import a robot, work out how to stand it up, and train it, without a hand-written config.
+
+![DEEP Robotics Lite3 walking, as a motion trail](docs/media/watch-lite3.jpg)
+
+*DEEP Robotics Lite3, imported from SimReady Central and trained on this laptop. Asset by DEEP Robotics, CC-BY-4.0. Recording: [`docs/media/lite3-walk.mp4`](docs/media/lite3-walk.mp4).*
+
+| Step | What happened with the Lite3 |
+|---|---|
+| Search | `search_assets` returned Lite3, X30, M20 and others with maker, type, licence and mass |
+| Import | `import_asset` downloaded the 37 MB package at its pinned revision and checked every file size |
+| Read from the USD | 17 bodies, 12 revolute joints with limits and torque limits, four feet, root body, 11.9 kg |
+| Derived | A standing pose from the joint limits (knee 1.55 rad, thigh −0.77 rad), a standing height of 0.31 m, starting gains from the mass |
+| Trained | 600 iterations with 4,096 robots in 4 min 28 s next to PPLX 27B, peaking at 23.5 GB |
+| Result | Mean reward 36.3; 98.6% of episodes ran to the end, 1.4% ended in a fall. The model read its picture as walking |
+
+Limits of the import:
+
+- Automatic tasks cover four-legged robots. A humanoid (DEEP Robotics DR02) and a gripper (Robotiq Hand-E) imported correctly, and the tool said plainly that no training task was made for them.
+- One quadruped has been trained end to end. The others in the catalog should work the same way but are untested.
+- The gains are a starting point worked out from the robot's mass, not the maker's controller gains. The tool says so in its notes.
+- Imported files go to `assets/`, which is not committed. Each asset keeps its maker's licence.
 
 ## The agent watches the robot and fixes it
 
@@ -125,7 +151,7 @@ Training fits next to the model because Isaac Lab 3's Newton physics runs the wh
 
 ```
 You ──► Perplexity Portable Computer ──► isaac MCP server ──► Isaac Control Server ──► Isaac Lab 3
-        (harness, Local mode)            (12 tools, stdio)    (127.0.0.1:5561)         Newton + RSL-RL
+        (harness, Local mode)            (15 tools, stdio)    (127.0.0.1:5561)         Newton + RSL-RL
               ▲                          + isaac-claw skill   one GPU job at a time    4,096 robots
               ▼
           PPLX 27B (llama.cpp, same GPU)
@@ -133,13 +159,13 @@ You ──► Perplexity Portable Computer ──► isaac MCP server ──► 
 
 Perplexity Portable Computer is the harness: the chat, the local model, the skill loader and the MCP client. This repository adds three small pieces.
 
-- **`agents/perplexity/isaac-mcp-local.mjs`** is a local (stdio) MCP server with 12 tools. Task ids are fetched live from the control server and offered to the model as a fixed list, so it cannot ask for a task that does not exist.
+- **`agents/perplexity/isaac-mcp-local.mjs`** is a local (stdio) MCP server with 15 tools. Task ids are fetched live from the control server and offered to the model as a fixed list, so it cannot ask for a task that does not exist.
 - **`agents/perplexity/plugin/`** holds the `isaac-claw` skill: which tool fits which request, which defaults to use, and how to turn metrics into a verdict.
 - **`isaac_sim/scripts/isaac_control_server.py`** is a standard-library Python server. It launches and stops jobs, allows one GPU job at a time, maps friendly knob names to Hydra overrides, refuses unknown ones, parses training logs into metrics and picks checkpoints.
 
 The model plans and explains. It never writes the training command.
 
-**What leaves the device:** nothing while you use it. Installing downloads Perplexity, the model, Isaac Lab and Python packages. The control server and the MCP server listen on `127.0.0.1` only.
+**What leaves the device:** no model call, ever. Two tools go online when you ask for them: `search_assets` sends your search words to NVIDIA's public SimReady Central catalog, and `import_asset` downloads the chosen package from Hugging Face. Perplexity asks before each one, and everything else works without a network. Installing downloads Perplexity, the model, Isaac Lab and Python packages. The control server and the MCP server listen on `127.0.0.1` only.
 
 ## Setup
 
@@ -205,7 +231,7 @@ Add an entry to `isaac_lab/envs_registry.json` with an `id` that your Isaac Lab 
 
 ## Limits
 
-- Tested end to end on two tasks: MicroDuck and Unitree G1, both on flat terrain. The other listed tasks (H1, Cassie, Go2, ANYmal-D) depend on the ids in your Isaac Lab version.
+- Tested end to end on three robots on flat terrain: MicroDuck, Unitree G1 and an imported DEEP Robotics Lite3. The other listed tasks (H1, Cassie, Go2, ANYmal-D) depend on the ids in your Isaac Lab version.
 - Evaluation reads training metrics. It does not run a separate held-out test suite.
 - `play_policy` and `record_video` default to the most-trained run, which is not always the best one. Pass a checkpoint from `list_runs` to choose.
 - The laptop serves one model request at a time with a 64K context, so this is a single agent.
@@ -225,13 +251,15 @@ isaac_sim/scripts/isaac_control_server.py
 isaac_lab/envs_registry.json            the tasks offered to the model
 isaac_lab/scripts/isaaclab3_launch.py   wrapper around the isaaclab CLI
 isaac_lab/scripts/motion_trail.py       recording → one motion-trail picture
+isaac_lab/scripts/simready_import.py    SimReady package → local files + robot description
+isaac_lab/scripts/simready_tasks.py     imported robot → trainable task
 policies/                               tuning guides served by tuning_guide
 docs/                                   the project page
 ```
 
 ## Credits
 
-[Isaac Lab](https://github.com/isaac-sim/IsaacLab) and [Newton](https://github.com/newton-physics/newton) for simulation, [RSL-RL](https://github.com/leggedrobotics/rsl_rl) for training, and the MicroDuck open robot and its Isaac Lab task.
+[Isaac Lab](https://github.com/isaac-sim/IsaacLab) and [Newton](https://github.com/newton-physics/newton) for simulation, [RSL-RL](https://github.com/leggedrobotics/rsl_rl) for training, the MicroDuck open robot and its Isaac Lab task, and [NVIDIA SimReady Central](https://huggingface.co/spaces/nvidia/simready-central). The Lite3 asset is by DEEP Robotics (CC-BY-4.0).
 
 This is an independent community project by Kabilan KB. It is not an official product of Dell Technologies, NVIDIA or Perplexity, and none of them endorse it.
 

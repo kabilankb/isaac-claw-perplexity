@@ -2,7 +2,7 @@
 <style>
 @page{size:Letter;margin:0.42in 0.55in}
 *{box-sizing:border-box}
-body{margin:0;font:8.5pt/1.31 "Helvetica Neue",Arial,sans-serif;color:#14201f}
+body{margin:0;font:8.3pt/1.30 "Helvetica Neue",Arial,sans-serif;color:#14201f}
 .top{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2.5px solid #20808d;padding-bottom:6px;margin-bottom:9px}
 h1{font-size:19pt;margin:0;letter-spacing:-.01em}
 .tag{font-size:8pt;letter-spacing:.12em;text-transform:uppercase;color:#14606b;font-weight:700;margin:0 0 2px}
@@ -25,12 +25,13 @@ b{color:#0f2a2e}
 <p class="lede"><b>Train a robot by asking for it.</b> Sim2Real Perplexity Agent lets you set up, tune, test and evaluate robot training in NVIDIA Isaac Lab by talking to Perplexity Portable Computer. The PPLX 27B model, the simulator and the training share the single GPU of a Dell laptop. Nothing goes to the cloud.</p>
 <div class="cols"><div>
 <h2>What it is and what it does</h2>
-<p>A plugin and a local MCP server for Perplexity Portable Computer. You type a request; the local model picks one of 12 tools; ordinary code does the work.</p>
+<p>A plugin and a local MCP server for Perplexity Portable Computer. You type a request; the local model picks one of 15 tools; ordinary code does the work.</p>
 <table><tr><th>You say</th><th>What happens</th></tr>
 <tr><td>Train the microduck to walk</td><td>Starts 4,096 simulated robots and reports every setting applied</td></tr>
 <tr><td>Lower the learning rate, reward forward speed more</td><td>Reads the tuning guide, applies values in safe ranges, refuses unknown knobs</td></tr>
 <tr><td>How is the training going?</td><td>Iteration, reward, time per iteration, ETA</td></tr>
 <tr><td>Is the policy any good?</td><td>Reward trend, share of episodes that fell or survived, a verdict</td></tr>
+<tr><td>Import the Lite3 and train it</td><td>Downloads it from NVIDIA SimReady Central, reads the robot from its USD, makes a task: walking in 4 min 28 s</td></tr>
 <tr><td>Watch it and tell me what is wrong</td><td>Reads a motion-trail picture of the robot, names one symptom, proposes one change, retrains</td></tr>
 <tr><td>Show me the robot walking</td><td>Live 3D web viewer, or a saved mp4</td></tr></table>
 <h2>The problem and who it is for</h2>
@@ -45,9 +46,9 @@ b{color:#0f2a2e}
 <p>The evaluation tool caught the failed 64-robot run; the fix was more robots, not new hyperparameters. Simulation ran at 58,500 to 74,700 steps per second.</p>
 </div><div>
 <h2>Technical overview</h2>
-<div class="flow">You → Perplexity Portable Computer (Local mode)<br>&nbsp;&nbsp;⇄ PPLX 27B, llama.cpp, 127.0.0.1<br>&nbsp;&nbsp;→ isaac MCP server (stdio, 12 tools) + skill<br>&nbsp;&nbsp;→ Isaac Control Server (127.0.0.1:5561)<br>&nbsp;&nbsp;→ Isaac Lab 3 + Newton + RSL-RL, same GPU</div>
+<div class="flow">You → Perplexity Portable Computer (Local mode)<br>&nbsp;&nbsp;⇄ PPLX 27B, llama.cpp, 127.0.0.1<br>&nbsp;&nbsp;→ isaac MCP server (stdio, 15 tools) + skill<br>&nbsp;&nbsp;→ Isaac Control Server (127.0.0.1:5561)<br>&nbsp;&nbsp;→ Isaac Lab 3 + Newton + RSL-RL, same GPU</div>
 <ul>
-<li><b>Harness:</b> Perplexity Portable Computer provides the chat, local model serving, skill loading, the MCP client and per-tool approvals. This project adds a 207-line MCP server and a 96-line skill.</li>
+<li><b>Harness:</b> Perplexity Portable Computer provides the chat, local model serving, skill loading, the MCP client and per-tool approvals. This project adds a 212-line MCP server and a 116-line skill.</li>
 <li><b>Local model:</b> PPLX 27B (16.8 GB, 4-bit), 64K context. It plans, picks the tool and explains the result. It never writes the training command.</li>
 <li><b>Guard rails:</b> task ids are fetched live and offered as a fixed list; unknown knobs are refused and reported; one GPU job at a time; launching, log parsing and checkpoint choice are plain Python.</li>
 <li><b>Local vision:</b> the model read a standing-still policy, proposed one reward change, and after a 7 min 43 s retrain read it as walking (falls 100% to 23%).</li>
@@ -55,7 +56,7 @@ b{color:#0f2a2e}
 <li><b>Check it:</b> <code>agents/perplexity/selftest.sh</code> verifies the server and the tools with no GPU.</li>
 </ul>
 <h2>What runs off-device</h2>
-<p><b>Nothing during use.</b> No outside model or API is called; the session used 0.00 cloud credits and cloud models are blocked in Local mode. Both servers listen on 127.0.0.1 only. Installing downloads Perplexity, the model, Isaac Lab and Python packages.</p>
+<p><b>No model call.</b> Asset search and import go online only when asked; no outside model is called; the session used 0.00 cloud credits and cloud models are blocked in Local mode. Both servers listen on 127.0.0.1 only. Installing downloads Perplexity, the model, Isaac Lab and Python packages.</p>
 <h2>The Dell system</h2>
 <table>
 <tr><td>System</td><td>Dell Pro Max 16 Plus (MB16250)</td></tr>
@@ -65,7 +66,7 @@ b{color:#0f2a2e}
 <tr><td>Software</td><td>Perplexity 26.12.1, Isaac Lab 3.0, Newton, PyTorch 2.11, RSL-RL 5.5</td></tr></table>
 <p>The 24 GB GPU holds the model and the full training batch at once, so one laptop does the work of a model server plus a training node.</p>
 <h2>Limits</h2>
-<p>Tested end to end on two robots (MicroDuck and Unitree G1, flat terrain). Evaluation reads training metrics, not a held-out test suite. Deployment to a physical robot is outside this entry.</p>
+<p>Tested on three robots (MicroDuck, Unitree G1, imported Lite3; flat terrain). Auto-import covers quadrupeds. Evaluation reads training metrics, not a held-out test suite. Deployment to a physical robot is outside this entry.</p>
 </div></div>
 <p class="foot">Independent community project; not an official product of Dell Technologies, NVIDIA or Perplexity. Product names belong to their owners.</p>
 </body></html>

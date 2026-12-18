@@ -12,7 +12,7 @@ import http from "node:http";
 const HOST = process.env.ISAAC_CONTROL_HOST || "127.0.0.1";
 const PORT = parseInt(process.env.ISAAC_CONTROL_PORT || "5561", 10);
 
-function cs(method, path, body){
+function cs(method, path, body, timeoutMs){
   const data = body ? JSON.stringify(body) : null;
   return new Promise((resolve)=>{
     const fail = (why)=> resolve({ error:"control server unreachable", detail:String(why),
@@ -21,7 +21,7 @@ function cs(method, path, body){
       headers: { "Content-Type":"application/json", ...(data ? { "Content-Length": Buffer.byteLength(data) } : {}) } },
       (res)=>{ let b=""; res.on("data",d=>b+=d);
                res.on("end",()=>{ try{ resolve(JSON.parse(b)); }catch{ resolve({ raw:b.slice(0,2000) }); } }); });
-    req.setTimeout(20000, ()=>req.destroy(new Error("timeout")));
+    req.setTimeout(timeoutMs || 20000, ()=>req.destroy(new Error("timeout")));
     req.on("error", (e)=>fail(e.message||e));
     if (data) req.write(data);
     req.end();
@@ -49,13 +49,10 @@ async function withViewer(r){
   return r;
 }
 
-let _tasks;
+// Always live: a robot imported a moment ago must show up as a task straight away.
 async function tasks(){
-  if (_tasks) return _tasks;
   const o = await cs("GET","/envs");
-  const list = Array.isArray(o.environments) ? o.environments.filter(e=>e.available !== false) : null;
-  if (list) _tasks = list;
-  return list;
+  return Array.isArray(o.environments) ? o.environments.filter(e=>e.available !== false) : null;
 }
 const taskField = (list)=> (list && list.length)
   ? { type:"string", description:"task id (from list_tasks)", enum:list.map(e=>e.id) }
@@ -92,6 +89,11 @@ async function buildTools(){
     { name:"record_video", description:"Run a trained policy headless for a fixed number of steps and save an mp4 of it. Ends by itself.",
       inputSchema:{ type:"object", properties:{ task,
         checkpoint:{ type:"string" }, steps:{ type:"integer", description:"simulation steps to record (default 300)" } }, required:["task"] } },
+    { name:"search_assets", description:"Search NVIDIA SimReady Central for simulation-ready robots and objects (name, maker, type, licence, mass, size). ONLINE: this sends the search words to the public catalog. Use for 'find a robot', 'what robots can I import', 'search SimReady'.",
+      inputSchema:{ type:"object", properties:{ query:{ type:"string", description:"what to look for, e.g. 'quadruped robot', 'humanoid', 'robot gripper'" }, limit:{ type:"integer", description:"how many results (default 5, max 10)" } }, required:["query"] } },
+    { name:"import_asset", description:"Download a SimReady Central asset package (ONLINE download, pinned to its revision) and, if it is a legged robot, read its joints, feet, mass and limits from the USD and create a training task for it. Returns the new task id to pass to train_task, the licence, and notes on what was assumed. Takes up to a few minutes.",
+      inputSchema:{ type:"object", properties:{ url:{ type:"string", description:"the asset's url exactly as returned by search_assets" }, max_mb:{ type:"integer", description:"refuse packages larger than this many MB (default 600)" } }, required:["url"] } },
+    { name:"list_assets", description:"Robots already imported from SimReady Central on this machine, with licence and whether each is trainable.", inputSchema:none },
     { name:"watch_policy", description:"LOOK at a trained policy. Records it for a few seconds and returns a motion-trail PICTURE (six moments overlaid: a robot that walked appears as a row of copies along its path, one that stood still appears once) plus motion numbers and the run's metrics. Use for 'watch it', 'look at the robot', 'what is wrong with the gait', and before proposing a fix. Takes about a minute; needs a free GPU.",
       inputSchema:{ type:"object", properties:{ task,
         checkpoint:{ type:"string", description:"'best' (default: the most-trained run) or a path from list_runs" },
@@ -151,6 +153,9 @@ async function call(name, a){
   if (name==="tuning_guide") return cs("GET","/tuning?backend="+encodeURIComponent(a.backend||"rsl_rl"));
   if (name==="play_policy") return withViewer(await cs("POST","/play", pickDefined({ task:a.task, checkpoint:a.checkpoint, num_envs:a.num_envs, gui:a.gui||undefined })));
   if (name==="record_video") return cs("POST","/record", pickDefined({ task:a.task, checkpoint:a.checkpoint, steps:a.steps }));
+  if (name==="search_assets") return cs("GET","/assets/search?q="+encodeURIComponent(a.query||"")+"&limit="+encodeURIComponent(a.limit||5), null, 70000);
+  if (name==="import_asset") return cs("POST","/assets/import", pickDefined({ url:a.url, max_mb:a.max_mb }), 1500000);
+  if (name==="list_assets") return cs("GET","/assets");
   if (name==="compare_runs") return cs("GET","/compare?"+[a.a && "a="+encodeURIComponent(a.a), a.b && "b="+encodeURIComponent(a.b)].filter(Boolean).join("&"));
   if (name==="watch_policy") return watchPolicy(a);
   if (name==="stop_job") return cs("POST","/stop",{});
@@ -193,7 +198,7 @@ process.stdin.on("data", async d => {
     if(!line) continue;
     let m; try{ m = JSON.parse(line); }catch{ continue; }
     const { id, method, params } = m;
-    if(method==="initialize") send({jsonrpc:"2.0",id,result:{protocolVersion:"2024-11-05",capabilities:{tools:{}},serverInfo:{name:"isaac",version:"2.1.0"}}});
+    if(method==="initialize") send({jsonrpc:"2.0",id,result:{protocolVersion:"2024-11-05",capabilities:{tools:{}},serverInfo:{name:"isaac",version:"2.2.0"}}});
     else if(method==="tools/list") send({jsonrpc:"2.0",id,result:{tools: await buildTools()}});
     else if(method==="tools/call"){ const r = await call(params&&params.name, params&&params.arguments);
       if (r && r.__content) send({jsonrpc:"2.0",id,result:{content:r.__content}});

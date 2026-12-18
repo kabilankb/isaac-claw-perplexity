@@ -2,6 +2,7 @@ __pycache__/
 *.py[cod]
 .venv/
 isaac_sim/_control_logs/
+assets/
 isaac_sim/_deploy/
 **/logs/
 *.pt

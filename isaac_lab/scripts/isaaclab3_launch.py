@@ -31,6 +31,10 @@ if __name__ == "__main__":
         _patch_viser_port()
     except ImportError:  # viser extra not installed — other visualizers still work
         pass
+    try:                 # tasks for robots imported from SimReady Central (assets/registry.json)
+        import simready_tasks  # noqa: F401
+    except Exception as e:  # a broken registry must not stop the stock tasks
+        print(f"[isaac-claw] SimReady tasks not loaded: {e}", file=sys.stderr)
     from isaaclab.cli import cli
 
     sys.argv[0] = "isaaclab"
