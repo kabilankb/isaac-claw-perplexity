@@ -55,7 +55,6 @@ value_loss_coef: 1.0         # 0.5–2.0. Critic loss weight.
 num_learning_epochs: 5       # 2–8. SGD passes per rollout.
 num_mini_batches: 4          # 2–8. Minibatch splits of the rollout.
 max_grad_norm: 1.0           # 0.5–2.0. Gradient clipping.
-init_noise_std: 1.0          # 0.5–1.5. Initial action-noise std (exploration).
 
 # Network (rarely changed)
 actor_hidden_dims: [512, 256, 128]   # ELU MLP

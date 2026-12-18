@@ -150,7 +150,8 @@ HYDRA_KNOBS = {
     "num_mini_batches":    "agent.algorithm.num_mini_batches",
     "max_grad_norm":       "agent.algorithm.max_grad_norm",
     "num_steps_per_env":   "agent.num_steps_per_env",
-    "init_noise_std":      "agent.policy.init_noise_std",
+    # init_noise_std is deliberately absent: Isaac Lab 3 runner configs have no
+    # `agent.policy` node, so the override aborts the launch. It is reported as skipped.
 }
 
 def knob_to_override(k, v):
