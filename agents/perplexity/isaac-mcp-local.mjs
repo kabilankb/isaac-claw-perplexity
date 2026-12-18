@@ -158,12 +158,16 @@ async function watchPolicy(a){
   const t = await cs("GET","/trail?frames=6");
   if (t.error) return { error:t.error, hint:"the recording may have failed; check job_status" };
   const img = t.image_jpeg_base64; delete t.image_jpeg_base64;
-  const late = t.moving_percent_late;
+  // The comparison is done here, not by the model: tested, the local model reads the
+  // picture well but misjudges ratios of the numbers.
+  const first = t.moving_percent[0] || 0, late = t.moving_percent_late;
+  const ratio = first > 0 ? +(late / first).toFixed(2) : 0;
+  const verdict = ratio >= 0.7 ? "KEPT MOVING" : ratio < 0.5 ? "STOPPED" : "SLOWED DOWN";
   const facts = {
     watched: { run:t.run, checkpoint_iteration:t.checkpoint_iteration, video:t.video },
+    measured_motion: { verdict, kept_moving_ratio: ratio,
+      meaning: "how much of the picture was still changing in the second half of the clip, compared with the start. KEPT MOVING = 0.7 or more, STOPPED = under 0.5." },
     how_to_read_the_picture: "Six moments are overlaid. A ROW OF COPIES of a robot spread along the floor = it walked. ONE sharp copy = it stood in place. A robot lying on the floor = it fell.",
-    motion: { moving_percent_per_moment:t.moving_percent, moving_percent_late:late,
-      meaning: "share of the picture that differs from the still background at each moment. It stays roughly level when robots keep walking and drops towards zero when they stop." },
   };
   return { __content: [ { type:"text", text: JSON.stringify(facts, null, 1) }, { type:"image", data: img, mimeType:"image/jpeg" } ] };
 }

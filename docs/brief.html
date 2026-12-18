@@ -2,7 +2,7 @@
 <style>
 @page{size:Letter;margin:0.42in 0.55in}
 *{box-sizing:border-box}
-body{margin:0;font:8.9pt/1.34 "Helvetica Neue",Arial,sans-serif;color:#14201f}
+body{margin:0;font:8.6pt/1.32 "Helvetica Neue",Arial,sans-serif;color:#14201f}
 .top{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2.5px solid #20808d;padding-bottom:6px;margin-bottom:9px}
 h1{font-size:19pt;margin:0;letter-spacing:-.01em}
 .tag{font-size:8pt;letter-spacing:.12em;text-transform:uppercase;color:#14606b;font-weight:700;margin:0 0 2px}
@@ -25,12 +25,13 @@ b{color:#0f2a2e}
 <p class="lede"><b>Train a robot by asking for it.</b> Isaac Claw lets you set up, tune, test and evaluate robot training in NVIDIA Isaac Lab by talking to Perplexity Portable Computer. The PPLX 27B model, the simulator and the training share the single GPU of a Dell laptop. Nothing goes to the cloud.</p>
 <div class="cols"><div>
 <h2>What it is and what it does</h2>
-<p>A plugin and a local MCP server for Perplexity Portable Computer. You type a request; the local model picks one of 10 tools; ordinary code does the work.</p>
+<p>A plugin and a local MCP server for Perplexity Portable Computer. You type a request; the local model picks one of 12 tools; ordinary code does the work.</p>
 <table><tr><th>You say</th><th>What happens</th></tr>
 <tr><td>Train the microduck to walk</td><td>Starts 4,096 simulated robots and reports every setting applied</td></tr>
 <tr><td>Lower the learning rate, reward forward speed more</td><td>Reads the tuning guide, applies values in safe ranges, refuses unknown knobs</td></tr>
 <tr><td>How is the training going?</td><td>Iteration, reward, time per iteration, ETA</td></tr>
 <tr><td>Is the policy any good?</td><td>Reward trend, share of episodes that fell or survived, a verdict</td></tr>
+<tr><td>Watch it and tell me what is wrong</td><td>Reads a motion-trail picture of the robot, names one symptom, proposes one change, retrains</td></tr>
 <tr><td>Show me the robot walking</td><td>Live 3D web viewer, or a saved mp4</td></tr></table>
 <h2>The problem and who it is for</h2>
 <p>Teaching a robot to walk in simulation is a known recipe, but running it takes a specialist: a training run is a long command of flags and overrides, tuning means choosing among dozens of knobs, and judging a policy means reading thousands of log lines.</p>
@@ -44,11 +45,12 @@ b{color:#0f2a2e}
 <p>The evaluation tool caught the failed 64-robot run; the fix was more robots, not new hyperparameters. Simulation ran at 58,500 to 74,700 steps per second.</p>
 </div><div>
 <h2>Technical overview</h2>
-<div class="flow">You → Perplexity Portable Computer (Local mode)<br>&nbsp;&nbsp;⇄ PPLX 27B, llama.cpp, 127.0.0.1<br>&nbsp;&nbsp;→ isaac MCP server (stdio, 10 tools) + skill<br>&nbsp;&nbsp;→ Isaac Control Server (127.0.0.1:5561)<br>&nbsp;&nbsp;→ Isaac Lab 3 + Newton + RSL-RL, same GPU</div>
+<div class="flow">You → Perplexity Portable Computer (Local mode)<br>&nbsp;&nbsp;⇄ PPLX 27B, llama.cpp, 127.0.0.1<br>&nbsp;&nbsp;→ isaac MCP server (stdio, 12 tools) + skill<br>&nbsp;&nbsp;→ Isaac Control Server (127.0.0.1:5561)<br>&nbsp;&nbsp;→ Isaac Lab 3 + Newton + RSL-RL, same GPU</div>
 <ul>
-<li><b>Harness:</b> Perplexity Portable Computer provides the chat, local model serving, skill loading, the MCP client and per-tool approvals. This project adds a 158-line MCP server and a 56-line skill.</li>
+<li><b>Harness:</b> Perplexity Portable Computer provides the chat, local model serving, skill loading, the MCP client and per-tool approvals. This project adds a 195-line MCP server and a 96-line skill.</li>
 <li><b>Local model:</b> PPLX 27B (16.8 GB, 4-bit), 64K context. It plans, picks the tool and explains the result. It never writes the training command.</li>
 <li><b>Guard rails:</b> task ids are fetched live and offered as a fixed list; unknown knobs are refused and reported; one GPU job at a time; launching, log parsing and checkpoint choice are plain Python.</li>
+<li><b>Local vision:</b> the model read a standing-still policy, proposed one reward change, and after a 7 min 43 s retrain read it as walking (falls 100% to 23%).</li>
 <li><b>One GPU, two jobs:</b> the model and 4,096 training robots run together, peaking at 23.98 GB of 24.5 GB.</li>
 <li><b>Check it:</b> <code>agents/perplexity/selftest.sh</code> verifies the server and the tools with no GPU.</li>
 </ul>

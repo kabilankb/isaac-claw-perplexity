@@ -48,14 +48,16 @@ You control Isaac Lab ONLY through the `isaac` MCP tools. One tool call per step
 
 **Step 1. Look.** Say what you see for the left, centre and right robots, then name ONE symptom:
 
-| What the picture shows | What the numbers show | Symptom |
+| `measured_motion.verdict` | What the picture shows | Symptom |
 |---|---|---|
-| each robot is a row of copies spread along the floor | `moving_percent` stays about level | WALKING |
-| each robot is one sharp copy | `moving_percent_late` is under half of the first value | STANDING STILL |
-| copies overlap, barely apart | level but low | SHUFFLING |
-| robots lying on the floor | n/a | FALLING |
+| any | robots lying on the floor | FALLING |
+| KEPT MOVING | rows of copies spread along the floor | WALKING |
+| STOPPED | one sharp copy per robot | STANDING STILL |
+| SLOWED DOWN | copies overlap, barely apart | SHUFFLING |
 
-If the picture and the numbers disagree, trust the numbers and say that they disagree.
+Take the symptom from `measured_motion.verdict`. Use the picture to describe what the
+robots are doing and to check for robots lying on the floor. If the picture seems to
+disagree with the verdict, keep the verdict and say that they disagree.
 
 **Step 2. Decide.** WALKING: say so and stop, no fix. Otherwise choose ONE change:
 

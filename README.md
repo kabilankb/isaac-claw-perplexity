@@ -33,7 +33,7 @@ Isaac Claw is for students, hobbyists and small robotics labs who own a capable 
 
 **Perplexity Portable Computer: the agent stack, already built**
 
-- **Everything but the robotics is included.** Chat, local model serving, skills, the MCP client and approvals come with the app. This project adds a 158-line MCP server and a 56-line skill.
+- **Everything but the robotics is included.** Chat, local model serving, skills, the MCP client and approvals come with the app. This project adds a 195-line MCP server and a 96-line skill.
 - **PPLX 27B is the right size.** It fits a 24 GB GPU with room to train, keeps a 64K context, and picked the right tool and started a training run in about 10 seconds.
 - **Local mode you can verify.** The chat shows "You're working locally", the usage panel shows 0.00 credits, and cloud models can be blocked in settings.
 - **Approval before action.** Perplexity asks before each `isaac` tool runs, which matters when a tool call starts a GPU job.
@@ -52,7 +52,29 @@ You talk to Perplexity. The local model picks one tool. Ordinary code does the w
 | *Is the policy any good?* | `evaluate_run` | Reward trend, share of episodes that fell or survived, a verdict |
 | *Show past runs* | `list_runs` | Logs and trained checkpoints |
 | *Show me the robot walking* | `play_policy` / `record_video` | Live web viewer, or an mp4 |
+| *Watch it and tell me what is wrong* | `watch_policy` | Records the policy and returns a motion-trail picture plus measured motion; the model names one symptom and one change |
+| *Did it help?* | `compare_runs` | Two runs side by side, with the change in fall rate and which is better |
 | *Stop it* | `stop_job` | Stops the job and frees the GPU |
+
+## The agent watches the robot and fixes it
+
+PPLX 27B can read images, so the agent does not stop at numbers. It looks at the robot, names what is wrong, proposes one change, retrains from that policy and looks again.
+
+| Before | After 300 more iterations |
+|---|---|
+| ![Each robot appears once, standing in place](docs/media/watch-before.jpg) | ![Robots appear as rows of copies along their paths](docs/media/watch-after.jpg) |
+| Measured motion: STOPPED (0.10). Model: "one sharp copy, standing in place". Symptom: **standing still**. Proposed change: forward-speed reward 2.0 → 3.0 | Measured motion: KEPT MOVING (0.79). Model: "a clear row of copies spread along the floor". Symptom: **walking**, no fix. Reward 1.2 → 109.1, falls 100% → 23% |
+
+- **A picture the model can read.** `watch_policy` records the policy and overlays six moments into one motion trail: a robot that walked becomes a row of copies, one that stood still appears once. It takes 38 seconds.
+- **Measured, then described.** The tool measures how much of the scene kept moving and returns a verdict with the picture. The model describes what it sees, checks for fallen robots and names one symptom in about 9 seconds.
+- **One change per round.** The skill maps each symptom to a single change and retrains from the watched checkpoint for 300 iterations (7 min 43 s here). `compare_runs` answers "did it help?".
+
+What testing showed:
+
+- Stacked frames did not work: the model called the walking policy "standing" and the standing one "walking". The motion trail fixed that.
+- Left to compare the motion numbers itself, the model got one of four cases wrong. With the comparison done in the tool, it named the right symptom in 8 of 8 repeat runs across four recordings.
+- The retrain used 4,096 robots where the original run used 64, so the improvement cannot be credited to the reward change alone.
+- This round was run through the same tools with the skill as the model's instructions, calling the local model directly. It has not yet been recorded inside the Perplexity chat.
 
 ## Results on the laptop
 
@@ -94,7 +116,7 @@ Training fits next to the model because Isaac Lab 3's Newton physics runs the wh
 
 ```
 You ──► Perplexity Portable Computer ──► isaac MCP server ──► Isaac Control Server ──► Isaac Lab 3
-        (harness, Local mode)            (10 tools, stdio)    (127.0.0.1:5561)         Newton + RSL-RL
+        (harness, Local mode)            (12 tools, stdio)    (127.0.0.1:5561)         Newton + RSL-RL
               ▲                          + isaac-claw skill   one GPU job at a time    4,096 robots
               ▼
           PPLX 27B (llama.cpp, same GPU)
@@ -102,7 +124,7 @@ You ──► Perplexity Portable Computer ──► isaac MCP server ──► 
 
 Perplexity Portable Computer is the harness: the chat, the local model, the skill loader and the MCP client. This repository adds three small pieces.
 
-- **`agents/perplexity/isaac-mcp-local.mjs`** is a local (stdio) MCP server with 10 tools. Task ids are fetched live from the control server and offered to the model as a fixed list, so it cannot ask for a task that does not exist.
+- **`agents/perplexity/isaac-mcp-local.mjs`** is a local (stdio) MCP server with 12 tools. Task ids are fetched live from the control server and offered to the model as a fixed list, so it cannot ask for a task that does not exist.
 - **`agents/perplexity/plugin/`** holds the `isaac-claw` skill: which tool fits which request, which defaults to use, and how to turn metrics into a verdict.
 - **`isaac_sim/scripts/isaac_control_server.py`** is a standard-library Python server. It launches and stops jobs, allows one GPU job at a time, maps friendly knob names to Hydra overrides, refuses unknown ones, parses training logs into metrics and picks checkpoints.
 
@@ -193,6 +215,7 @@ agents/perplexity/
 isaac_sim/scripts/isaac_control_server.py
 isaac_lab/envs_registry.json            the tasks offered to the model
 isaac_lab/scripts/isaaclab3_launch.py   wrapper around the isaaclab CLI
+isaac_lab/scripts/motion_trail.py       recording → one motion-trail picture
 policies/                               tuning guides served by tuning_guide
 docs/                                   the project page
 ```
