@@ -23,7 +23,10 @@ check() { if grep -q "$2" <<<"$OUT"; then echo "PASS  $1"; else echo "FAIL  $1";
 check "MCP handshake"            '"serverInfo":{"name":"isaac"'
 check "12 tools listed"          '"name":"watch_policy"'
 check "task list is live"        'Isaac-Velocity'
-check "task enum in train_task"  '"enum":\['
+# With Isaac Lab installed the task ids are a fixed list; without it the tool must say why.
+if grep -q '"enum":\[' <<<"$OUT"; then echo "PASS  task ids offered as a fixed list"
+elif grep -q 'not_runnable_here' <<<"$OUT"; then echo "PASS  no Isaac Lab here: list_tasks explains why"
+else echo "FAIL  task list neither offered nor explained"; fail=1; fi
 check "control server status"    'running'
 check "tuning guide served"      'learning_rate'
 [[ $fail == 0 ]] && echo "All checks passed." || { echo "See /tmp/isaac-claw-selftest.log"; exit 1; }

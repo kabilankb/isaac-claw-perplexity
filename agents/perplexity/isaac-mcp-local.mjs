@@ -124,7 +124,19 @@ function summarise(tr){
 
 async function call(name, a){
   a = a || {};
-  if (name==="list_tasks"){ const t = await tasks(); return t ? { tasks: t.map(e=>pickDefined({ id:e.id, robot:e.robot, category:e.category, terrain:e.terrain })) } : await cs("GET","/envs"); }
+  if (name==="list_tasks"){
+    const o = await cs("GET","/envs");
+    if (!Array.isArray(o.environments)) return o;
+    const ok = o.environments.filter(e=>e.available !== false);
+    const out = { tasks: ok.map(e=>pickDefined({ id:e.id, robot:e.robot, category:e.category, terrain:e.terrain })) };
+    const missing = o.environments.filter(e=>e.available === false);
+    if (missing.length){
+      out.not_runnable_here = missing.length;
+      out.reason = missing[0].unavailable_reason || "Isaac Lab 3 was not found";
+      out.fix = "install Isaac Lab 3, or set ISAAC_LAB3_DIR / ISAAC_LAB3_PYTHON, then restart agents/perplexity/start.sh";
+    }
+    return out;
+  }
   if (name==="job_status") return cs("GET","/status");
   if (name==="train_task") return withViewer(await cs("POST","/train", pickDefined({ task:a.task, num_envs:a.num_envs, max_iterations:a.max_iterations,
       seed:a.seed, gui:a.gui||undefined, checkpoint:a.checkpoint, params:(a.params && typeof a.params==="object") ? a.params : undefined })));
