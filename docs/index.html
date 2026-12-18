@@ -58,7 +58,7 @@ footer{padding:36px 0 60px;color:var(--mute);font-size:14.5px}
 <p class="eyebrow">Sim2Real Perplexity Agent · Build with Perplexity</p>
 <h1>Train a robot by asking for it.</h1>
 <p class="lede">Sim2Real Perplexity Agent lets you set up, tune, test and evaluate robot training in NVIDIA Isaac Lab by talking to Perplexity Portable Computer. The PPLX 27B model, the simulator and the training all run on the single GPU of a Dell Pro Max 16 Plus. Nothing goes to the cloud.</p>
-<div class="btns"><a class="p" href="https://github.com/kabilankb/isaac-claw-perplexity">View the code</a><a class="s" href="Sim2Real_Perplexity_Agent_brief.pdf">One-page brief</a><a class="s" href="#why">Why Dell and Perplexity</a><a class="s" href="#watch">Watch and fix</a><a class="s" href="#chat">Watch the chat</a><a class="s" href="#setup">Set it up</a><a class="s" href="#results">See the results</a></div>
+<div class="btns"><a class="p" href="https://github.com/kabilankb/isaac-claw-perplexity">View the code</a><a class="s" href="#overview">Watch the overview</a><a class="s" href="Sim2Real_Perplexity_Agent_brief.pdf">One-page brief</a><a class="s" href="#why">Why Dell and Perplexity</a><a class="s" href="#watch">Watch and fix</a><a class="s" href="#chat">Watch the chat</a><a class="s" href="#assets">Import assets</a><a class="s" href="#setup">Set it up</a><a class="s" href="#results">See the results</a></div>
 <div class="stats">
 <div class="stat"><b>4,096</b><span>simulated robots training next to the local model</span></div>
 <div class="stat"><b>17 min</b><span>from one sentence to a walking policy</span></div>
@@ -66,6 +66,12 @@ footer{padding:36px 0 60px;color:var(--mute);font-size:14.5px}
 <div class="stat"><b>0</b><span>cloud model calls, by design</span></div>
 </div>
 </div></header>
+
+<section id="overview"><div class="wrap">
+<h2>The 50-second overview</h2>
+<p class="sub">Four requests in the Perplexity chat, then the result: what it can train, starting a run, checking progress, and declining a second GPU job without asking.</p>
+<figure><video controls playsinline preload="metadata" poster="media/overview-poster.jpg"><source src="media/overview.mp4" type="video/mp4"></video><figcaption>Recorded on the Dell Pro Max 16 Plus with PPLX 27B running locally and 0.00 cloud credits. The walking policy at the end is from a separate 600-iteration run.</figcaption></figure>
+</div></section>
 
 <section><div class="wrap">
 <h2>The problem</h2>
@@ -185,6 +191,21 @@ The panels show 43 tokens per second, the GPU at 97%, 0.00 credits and "You're w
 <tr><td>Cloud models allowed in Local mode</td><td class="n">Blocked in settings</td></tr>
 </table>
 <p style="color:var(--mute);font-size:15px;margin-top:10px">Training fits because Isaac Lab 3's Newton physics runs the whole batch in about 1 GB of GPU memory. The full Isaac Sim renderer does not fit next to the model on 24 GB, so the viewer here is the lightweight web one.</p>
+</div></section>
+
+<section id="assets"><div class="wrap">
+<h2>Next step: import assets and set up the environment</h2>
+<p class="sub">The same approach now starts one step earlier. A companion project lets the agent fetch robots and objects from NVIDIA SimReady Central, then set up both a simulation scene and a training environment in Isaac Lab, from one request.</p>
+<div class="grid2">
+<figure><img src="media/simready-scene.jpg" alt="SO-101 arm on a stainless steel table with a torx screwdriver beside it" style="width:100%;border-radius:12px;border:1px solid var(--line)"><figcaption><b>Simulation scene.</b> "Put the SO-101 arm on a stainless table with a torx screwdriver, and test it." Three imported assets, laid out, launched and checked: <span class="good">PASS</span> in 21 seconds.</figcaption></figure>
+<figure><img src="media/simready-lite3.jpg" alt="Lite3 quadrupeds shown as rows of copies along their walking paths" style="width:100%;border-radius:12px;border:1px solid var(--line)"><figcaption><b>Training environment.</b> "Set up the Lite3 on flat ground, pick the best algorithm and train it." Imported, set up and trained to walk in under 11 minutes, with 98.9% of episodes finishing. Asset by DEEP Robotics, CC-BY-4.0.</figcaption></figure>
+</div>
+<div class="grid3" style="margin-top:20px">
+<div class="card"><h3>Import</h3><p>Searches SimReady Central, downloads each asset at a pinned revision, and reads the robot's joints, limits, feet and mass from its USD file.</p></div>
+<div class="card"><h3>Simulation scene</h3><p>Lays out any robot with any props, launches the scene and tests the physics: it loads, nothing blows up, the robot holds its pose, objects stay put.</p></div>
+<div class="card"><h3>Training environment</h3><p>Builds a walking task for a four-legged robot on flat or rough ground, picks a training configuration by short trials, and trains it.</p></div>
+</div>
+<p style="margin-top:18px"><a href="https://kabilankb.github.io/simready-perplexity-agent/"><b>SimReady Perplexity Agent</b></a> is a separate project with its own code and page. It also runs on the Dell Pro Max with GB10, with NVIDIA Nemotron 3.5 Bolt 74B as the local model. Scenes and training run in Isaac Lab with the Newton physics engine.</p>
 </div></section>
 
 <section><div class="wrap">
