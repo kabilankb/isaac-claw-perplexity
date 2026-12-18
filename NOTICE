@@ -10,7 +10,6 @@ Runtime dependencies that are referenced, not included:
 - The MicroDuck robot and its Isaac Lab task come from the Isaac Lab contrib
   package; MicroDuck is a Pollen Robotics / Hugging Face open robot.
 
-This is an independent community project built for the Dell Pro Precision
-Ambassador Hackathon: Build with Perplexity. It is not an official product of
+This is an independent community project (Build with Perplexity). It is not an official product of
 Dell Technologies, NVIDIA or Perplexity, and none of them endorse it. Product
 names belong to their owners and are used only to say what this project runs on.

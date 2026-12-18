@@ -10,7 +10,7 @@
 
 [![Perplexity Portable Computer starting a training run through the isaac tools](docs/media/perplexity-chat-poster.jpg)](https://kabilankb.github.io/isaac-claw-perplexity/#chat)
 
-Built for the *Dell Pro Precision Ambassador Hackathon: Build with Perplexity* (Dell Technologies, NVIDIA, Perplexity).
+*Build with Perplexity.*
 
 ## The problem
 
