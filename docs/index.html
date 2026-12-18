@@ -136,8 +136,9 @@ footer{padding:36px 0 60px;color:var(--mute);font-size:14.5px}
 <h3>A second robot</h3>
 <div class="grid2">
 <figure><img src="media/watch-g1.jpg" alt="Motion-trail picture of Unitree G1 humanoids walking in rows" style="width:100%;border-radius:12px;border:1px solid var(--line)"><figcaption>Unitree G1 humanoid, flat terrain, trained and watched through the same tools. The crop adapts to the robot and camera, and Isaac Lab's velocity arrows are removed.</figcaption></figure>
-<div class="card"><h3 style="margin-top:0">Unitree G1 on the same laptop</h3><p>600 iterations with 4,096 robots in 14 min 51 s, next to PPLX 27B, peaking at 23.8 GB. Mean reward 24.7, and 99.6% of episodes ran to the end without a fall. The model read the picture as "rows of copies spread out, some with legs mid-stride" and named it <span class="good">walking</span>.</p></div>
+<figure><video controls muted loop playsinline preload="metadata" poster="media/g1-poster.jpg"><source src="media/g1-walk.mp4" type="video/mp4"></video><figcaption>The same G1 policy as recorded by <code>watch_policy</code>, before the motion trail is built.</figcaption></figure>
 </div>
+<div class="card" style="margin-top:18px"><h3 style="margin-top:0">Unitree G1 on the same laptop</h3><p>600 iterations with 4,096 robots in 14 min 51 s, next to PPLX 27B, peaking at 23.8 GB. Mean reward 24.7, and 99.6% of episodes ran to the end without a fall. The model read the picture as "rows of copies spread out, some with legs mid-stride" and named it <span class="good">walking</span>. Asked "what is going on" in the Perplexity chat mid-run, the agent reported iteration 258 of 600, reward 8.43 and 99% of episodes surviving.</p></div>
 <h3>What testing showed</h3>
 <ul>
 <li>Stacked frames did not work: the model called the walking policy "standing" and the standing one "walking". The motion trail fixed that.</li>

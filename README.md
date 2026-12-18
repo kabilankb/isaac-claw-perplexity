@@ -75,6 +75,8 @@ PPLX 27B can read images, so the agent does not stop at numbers. It looks at the
 
 ![Unitree G1 humanoids walking, as a motion trail](docs/media/watch-g1.jpg)
 
+The recording behind that picture is [`docs/media/g1-walk.mp4`](docs/media/g1-walk.mp4). Asked "what is going on" in the Perplexity chat mid-run, the agent reported iteration 258 of 600, reward 8.43 and 99% of episodes surviving.
+
 What testing showed:
 
 - Stacked frames did not work: the model called the walking policy "standing" and the standing one "walking". The motion trail fixed that.
