@@ -91,7 +91,7 @@ Measured on 18 December 2026 on the laptop below, with PPLX 27B loaded in Perple
 | Started from the Perplexity chat | 64 | 769 | 12 min 22 s | 0.05 | 100% | Not learned |
 | Started from the Perplexity chat | 4,096 | 143 | 2 min 49 s | 86.15 | 35% | Learning |
 | Started through the same MCP tools | 4,096 | 600 | 17 min 28 s | 109.10 | 15% | Learned |
-| Started from the Perplexity chat | 4,096 | 1,500 | about 43 min | 122.33 | 7% | Learned |
+| Started from the Perplexity chat | 4,096 | 1,500 | 41 min 21 s | 122.33 | 7% | Learned |
 
 The first run used 64 robots, a sensible guess for a laptop. It ran for 12 minutes and learned nothing. The evaluation numbers said so plainly, and the fix was more robots, not different hyperparameters. The skill now defaults to 4,096.
 
