@@ -1,10 +1,10 @@
-# Isaac Claw for Perplexity
+# Sim2Real Perplexity Agent
 
 **Train, tune, test and evaluate robot policies in NVIDIA Isaac Lab by talking to Perplexity Portable Computer.** The PPLX 27B model, the simulator and the training all run on one Dell laptop GPU. Nothing goes to the cloud.
 
 [![Self-test](https://github.com/kabilankb/isaac-claw-perplexity/actions/workflows/selftest.yml/badge.svg)](https://github.com/kabilankb/isaac-claw-perplexity/actions/workflows/selftest.yml)
 
-**[Project page](https://kabilankb.github.io/isaac-claw-perplexity/)** · [One-page brief (PDF)](docs/Isaac_Claw_brief.pdf) · [Setup](#setup) · [Results](#results-on-the-laptop) · [How it works](#how-it-works)
+**[Project page](https://kabilankb.github.io/isaac-claw-perplexity/)** · [One-page brief (PDF)](docs/Sim2Real_Perplexity_Agent_brief.pdf) · [Setup](#setup) · [Results](#results-on-the-laptop) · [How it works](#how-it-works)
 
 [![The trained MicroDuck policy walking](docs/media/microduck-poster.jpg)](https://kabilankb.github.io/isaac-claw-perplexity/#results)
 
@@ -22,7 +22,7 @@ Teaching a robot to walk in simulation is a solved recipe. Running the recipe is
 - **Tuning is guesswork.** Which of forty knobs fixes "it shuffles instead of stepping"? The answer is in papers and forum threads, not in the tool.
 - **Evaluation is log reading.** Whether a policy is any good is buried in thousands of lines of console output.
 
-Isaac Claw is for students, hobbyists and small robotics labs who own a capable workstation and an open robot, and do not have a reinforcement-learning engineer. Robot designs and training data stay on the machine that owns them.
+Sim2Real Perplexity Agent is for students, hobbyists and small robotics labs who own a capable workstation and an open robot, and do not have a reinforcement-learning engineer. Robot designs and training data stay on the machine that owns them.
 
 ## Why a Dell workstation and Perplexity
 

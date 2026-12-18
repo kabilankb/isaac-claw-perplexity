@@ -1,6 +1,6 @@
 {
   "name": "isaac-claw",
-  "display_name": "Isaac Claw",
+  "display_name": "Sim2Real Perplexity Agent",
   "version": "1.0.0",
   "description": "Train, tune, test and evaluate robot policies in NVIDIA Isaac Lab by talking to Perplexity Portable Computer. Runs on the local PPLX 27B model; the simulator, the training and the model share one Dell workstation GPU. Needs the local isaac MCP server (Settings > MCP servers).",
   "author": "Kabilan KB",

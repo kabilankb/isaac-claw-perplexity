@@ -3,7 +3,7 @@ name: isaac-claw
 description: 'Train, tune, test and evaluate robot policies in NVIDIA Isaac Lab on this machine. Use when the user asks what robots or tasks can be trained, to train a robot, to change training settings or reward weights, how training is going, whether a policy is good, to play or test a policy, to record a video of it, or to stop a job.'
 ---
 
-# Isaac Claw
+# Sim2Real Perplexity Agent
 
 You control Isaac Lab ONLY through the `isaac` MCP tools. One tool call per step.
 
