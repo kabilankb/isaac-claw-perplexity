@@ -34,6 +34,8 @@ You control Isaac Lab ONLY through the `isaac` MCP tools. One tool call per step
   tell the user what is running and ask before calling `stop_job`.
 - `play_policy` and `record_video` use the MOST-TRAINED run by default. To test one
   particular run, call `list_runs` with the task and pass that run's `checkpoint`.
+- With `gui`, give the user `viewer_url` only when `viewer_ready` is true. If it is
+  false, say the viewer did not start and call `job_status`.
 - `play_policy` runs until stopped. After the user has seen it, offer `stop_job`.
 - Do not run shell commands, write scripts or edit files to control the simulator.
 - If a tool returns `error`, STOP and show the error text word for word.

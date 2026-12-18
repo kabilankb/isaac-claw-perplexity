@@ -2,7 +2,7 @@
 
 **Train, tune, test and evaluate robot policies in NVIDIA Isaac Lab by talking to Perplexity Portable Computer.** The PPLX 27B model, the simulator and the training all run on one Dell laptop GPU. Nothing goes to the cloud.
 
-**[Project page](https://kabilankb.github.io/isaac-claw-perplexity/)** · [Setup](#setup) · [Results](#results-on-the-laptop) · [How it works](#how-it-works)
+**[Project page](https://kabilankb.github.io/isaac-claw-perplexity/)** · [One-page brief (PDF)](docs/Isaac_Claw_brief.pdf) · [Setup](#setup) · [Results](#results-on-the-laptop) · [How it works](#how-it-works)
 
 [![The trained MicroDuck policy walking](docs/media/microduck-poster.jpg)](https://kabilankb.github.io/isaac-claw-perplexity/#results)
 
@@ -33,7 +33,7 @@ Isaac Claw is for students, hobbyists and small robotics labs who own a capable 
 
 **Perplexity Portable Computer: the agent stack, already built**
 
-- **Everything but the robotics is included.** Chat, local model serving, skills, the MCP client and approvals come with the app. This project adds a 137-line MCP server and a 54-line skill.
+- **Everything but the robotics is included.** Chat, local model serving, skills, the MCP client and approvals come with the app. This project adds a 158-line MCP server and a 56-line skill.
 - **PPLX 27B is the right size.** It fits a 24 GB GPU with room to train, keeps a 64K context, and picked the right tool and started a training run in about 10 seconds.
 - **Local mode you can verify.** The chat shows "You're working locally", the usage panel shows 0.00 credits, and cloud models can be blocked in settings.
 - **Approval before action.** Perplexity asks before each `isaac` tool runs, which matters when a tool call starts a GPU job.
@@ -178,6 +178,7 @@ Add an entry to `isaac_lab/envs_registry.json` with an `id` that your Isaac Lab 
 - Evaluation reads training metrics. It does not run a separate held-out test suite.
 - `play_policy` and `record_video` default to the most-trained run, which is not always the best one. Pass a checkpoint from `list_runs` to choose.
 - The laptop serves one model request at a time with a 64K context, so this is a single agent.
+- The web viewer (`gui`) takes about 10 seconds to come up; the tools wait for it before replying.
 - The full Isaac Sim renderer does not fit next to the model in 24 GB; the viewer is the lightweight web one.
 - The control server also contains a sim-to-real pipeline from an earlier project. It is not exposed to Perplexity and is not part of this entry.
 

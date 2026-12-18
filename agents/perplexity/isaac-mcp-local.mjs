@@ -28,6 +28,27 @@ function cs(method, path, body){
   });
 }
 
+// With gui=true the control server answers as soon as the job is launched, but the web
+// viewer only starts listening ~10 s later. Wait for it, so the link we hand back works.
+function viewerUp(url){
+  return new Promise((resolve)=>{
+    const req = http.get(url.replace("localhost","127.0.0.1"), (res)=>{ res.resume(); resolve(res.statusCode === 200); });
+    req.setTimeout(1500, ()=>req.destroy(new Error("timeout")));
+    req.on("error", ()=>resolve(false));
+  });
+}
+async function withViewer(r){
+  if (!r || !r.viewer_url) return r;
+  const until = Date.now() + 60000;
+  while (Date.now() < until){
+    if (await viewerUp(r.viewer_url)){ r.viewer_ready = true; return r; }
+    await new Promise(s=>setTimeout(s, 1500));
+  }
+  r.viewer_ready = false;
+  r.viewer_note = "the viewer did not answer within 60 s; the job may still be starting or may have failed, check job_status";
+  return r;
+}
+
 let _tasks;
 async function tasks(){
   if (_tasks) return _tasks;
@@ -53,7 +74,7 @@ async function buildTools(){
         num_envs:{ type:"integer", description:"parallel simulated robots. More learns faster and better; 4096 is the usual value, below ~1024 a walking policy rarely learns." },
         max_iterations:{ type:"integer", description:"PPO iterations to run. Always set it." },
         seed:{ type:"integer" },
-        gui:{ type:"boolean", description:"true = also serve a 3D web viewer (the reply has viewer_url)" },
+        gui:{ type:"boolean", description:"true = also serve a 3D web viewer. The reply has viewer_url and viewer_ready; the call waits until the viewer answers." },
         checkpoint:{ type:"string", description:"resume from a checkpoint: 'best' or a path" },
         params:{ type:"object", description:"hyperparameters by friendly name, e.g. {learning_rate:1e-3, entropy_coef:0.01, gamma:0.99, num_steps_per_env:24, reward_track_lin_vel:2.0}. Valid names and safe ranges come from tuning_guide." } },
         required:["task","max_iterations"] } },
@@ -99,8 +120,8 @@ async function call(name, a){
   a = a || {};
   if (name==="list_tasks"){ const t = await tasks(); return t ? { tasks: t.map(e=>pickDefined({ id:e.id, robot:e.robot, category:e.category, terrain:e.terrain })) } : await cs("GET","/envs"); }
   if (name==="job_status") return cs("GET","/status");
-  if (name==="train_task") return cs("POST","/train", pickDefined({ task:a.task, num_envs:a.num_envs, max_iterations:a.max_iterations,
-      seed:a.seed, gui:a.gui||undefined, checkpoint:a.checkpoint, params:(a.params && typeof a.params==="object") ? a.params : undefined }));
+  if (name==="train_task") return withViewer(await cs("POST","/train", pickDefined({ task:a.task, num_envs:a.num_envs, max_iterations:a.max_iterations,
+      seed:a.seed, gui:a.gui||undefined, checkpoint:a.checkpoint, params:(a.params && typeof a.params==="object") ? a.params : undefined })));
   if (name==="training_status"){ const s = summarise(await cs("GET","/training")); delete s.reward_terms; return s; }
   if (name==="evaluate_run") return summarise(await cs("GET","/training"+(a.log ? "?log="+encodeURIComponent(a.log) : "")));
   if (name==="list_runs"){
@@ -110,7 +131,7 @@ async function call(name, a){
     return out;
   }
   if (name==="tuning_guide") return cs("GET","/tuning?backend="+encodeURIComponent(a.backend||"rsl_rl"));
-  if (name==="play_policy") return cs("POST","/play", pickDefined({ task:a.task, checkpoint:a.checkpoint, num_envs:a.num_envs, gui:a.gui||undefined }));
+  if (name==="play_policy") return withViewer(await cs("POST","/play", pickDefined({ task:a.task, checkpoint:a.checkpoint, num_envs:a.num_envs, gui:a.gui||undefined })));
   if (name==="record_video") return cs("POST","/record", pickDefined({ task:a.task, checkpoint:a.checkpoint, steps:a.steps }));
   if (name==="stop_job") return cs("POST","/stop",{});
   return { error:"unknown tool "+name };
