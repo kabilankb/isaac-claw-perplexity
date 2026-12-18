@@ -92,6 +92,12 @@ async function buildTools(){
     { name:"record_video", description:"Run a trained policy headless for a fixed number of steps and save an mp4 of it. Ends by itself.",
       inputSchema:{ type:"object", properties:{ task,
         checkpoint:{ type:"string" }, steps:{ type:"integer", description:"simulation steps to record (default 300)" } }, required:["task"] } },
+    { name:"watch_policy", description:"LOOK at a trained policy. Records it for a few seconds and returns a motion-trail PICTURE (six moments overlaid: a robot that walked appears as a row of copies along its path, one that stood still appears once) plus motion numbers and the run's metrics. Use for 'watch it', 'look at the robot', 'what is wrong with the gait', and before proposing a fix. Takes about a minute; needs a free GPU.",
+      inputSchema:{ type:"object", properties:{ task,
+        checkpoint:{ type:"string", description:"'best' (default: the most-trained run) or a path from list_runs" },
+        steps:{ type:"integer", description:"simulation steps to record (default 300)" } }, required:["task"] } },
+    { name:"compare_runs", description:"Two training runs side by side with the change in reward, episode length and fall rate, and which is better. Defaults to the two most recent runs. Use for 'did it help?', 'was that better?'.",
+      inputSchema:{ type:"object", properties:{ a:{ type:"string", description:"older run's log name (from list_runs); omit for the previous run" }, b:{ type:"string", description:"newer run's log name; omit for the latest run" } } } },
     { name:"stop_job", description:"Stop the running training / play / recording job and free the GPU.", inputSchema:none },
   ];
 }
@@ -133,8 +139,33 @@ async function call(name, a){
   if (name==="tuning_guide") return cs("GET","/tuning?backend="+encodeURIComponent(a.backend||"rsl_rl"));
   if (name==="play_policy") return withViewer(await cs("POST","/play", pickDefined({ task:a.task, checkpoint:a.checkpoint, num_envs:a.num_envs, gui:a.gui||undefined })));
   if (name==="record_video") return cs("POST","/record", pickDefined({ task:a.task, checkpoint:a.checkpoint, steps:a.steps }));
+  if (name==="compare_runs") return cs("GET","/compare?"+[a.a && "a="+encodeURIComponent(a.a), a.b && "b="+encodeURIComponent(a.b)].filter(Boolean).join("&"));
+  if (name==="watch_policy") return watchPolicy(a);
   if (name==="stop_job") return cs("POST","/stop",{});
   return { error:"unknown tool "+name };
+}
+
+// Record the policy, wait for the recording to finish, then fetch the motion-trail
+// picture. Returns MCP content with BOTH text (numbers) and the image.
+async function watchPolicy(a){
+  const rec = await cs("POST","/record", pickDefined({ task:a.task, checkpoint:a.checkpoint, steps:a.steps }));
+  if (rec.error) return rec;
+  const until = Date.now() + 150000;
+  let st;
+  do { await new Promise(s=>setTimeout(s, 2500)); st = await cs("GET","/status"); }
+  while (st.running && Date.now() < until);
+  if (st.running) return { error:"the recording did not finish within 150 s", job: st };
+  const t = await cs("GET","/trail?frames=6");
+  if (t.error) return { error:t.error, hint:"the recording may have failed; check job_status" };
+  const img = t.image_jpeg_base64; delete t.image_jpeg_base64;
+  const late = t.moving_percent_late;
+  const facts = {
+    watched: { run:t.run, checkpoint_iteration:t.checkpoint_iteration, video:t.video },
+    how_to_read_the_picture: "Six moments are overlaid. A ROW OF COPIES of a robot spread along the floor = it walked. ONE sharp copy = it stood in place. A robot lying on the floor = it fell.",
+    motion: { moving_percent_per_moment:t.moving_percent, moving_percent_late:late,
+      meaning: "share of the picture that differs from the still background at each moment. It stays roughly level when robots keep walking and drops towards zero when they stop." },
+  };
+  return { __content: [ { type:"text", text: JSON.stringify(facts, null, 1) }, { type:"image", data: img, mimeType:"image/jpeg" } ] };
 }
 
 const send = o => process.stdout.write(JSON.stringify(o)+"\n");
@@ -146,9 +177,11 @@ process.stdin.on("data", async d => {
     if(!line) continue;
     let m; try{ m = JSON.parse(line); }catch{ continue; }
     const { id, method, params } = m;
-    if(method==="initialize") send({jsonrpc:"2.0",id,result:{protocolVersion:"2024-11-05",capabilities:{tools:{}},serverInfo:{name:"isaac",version:"2.0.0"}}});
+    if(method==="initialize") send({jsonrpc:"2.0",id,result:{protocolVersion:"2024-11-05",capabilities:{tools:{}},serverInfo:{name:"isaac",version:"2.1.0"}}});
     else if(method==="tools/list") send({jsonrpc:"2.0",id,result:{tools: await buildTools()}});
-    else if(method==="tools/call"){ const r = await call(params&&params.name, params&&params.arguments); send({jsonrpc:"2.0",id,result:{content:[{type:"text",text: typeof r==="string" ? r : JSON.stringify(r, null, 1)}], isError: !!(r && r.error && !r.metrics)}}); }
+    else if(method==="tools/call"){ const r = await call(params&&params.name, params&&params.arguments);
+      if (r && r.__content) send({jsonrpc:"2.0",id,result:{content:r.__content}});
+      else send({jsonrpc:"2.0",id,result:{content:[{type:"text",text: typeof r==="string" ? r : JSON.stringify(r, null, 1)}], isError: !!(r && r.error && !r.metrics)}}); }
     else if(method==="ping") send({jsonrpc:"2.0",id,result:{}});
     else if(method && method.startsWith("notifications/")){ /* no response */ }
     else if(id!==undefined) send({jsonrpc:"2.0",id,error:{code:-32601,message:"method not found: "+method}});

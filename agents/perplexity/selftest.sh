@@ -21,7 +21,7 @@ OUT="$( (printf '%s\n' "$REQ"; sleep 2) | ISAAC_CONTROL_PORT="$PORT" node "$HERE
 fail=0
 check() { if grep -q "$2" <<<"$OUT"; then echo "PASS  $1"; else echo "FAIL  $1"; fail=1; fi; }
 check "MCP handshake"            '"serverInfo":{"name":"isaac"'
-check "10 tools listed"          '"name":"stop_job"'
+check "12 tools listed"          '"name":"watch_policy"'
 check "task list is live"        'Isaac-Velocity'
 check "task enum in train_task"  '"enum":\['
 check "control server status"    'running'

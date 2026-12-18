@@ -17,6 +17,8 @@ You control Isaac Lab ONLY through the `isaac` MCP tools. One tool call per step
 | how is the training going | `training_status` |
 | is it good / did it learn / evaluate / compare | `evaluate_run` |
 | show past runs / checkpoints | `list_runs` |
+| watch it / look at the robot / what is wrong with the gait / make it walk better | `watch_policy`, then **Watch and fix** below |
+| did it help / was that better | `compare_runs` |
 | play / test / show the policy | `play_policy` |
 | record / make a video | `record_video` |
 | stop | `stop_job` |
@@ -39,6 +41,42 @@ You control Isaac Lab ONLY through the `isaac` MCP tools. One tool call per step
 - `play_policy` runs until stopped. After the user has seen it, offer `stop_job`.
 - Do not run shell commands, write scripts or edit files to control the simulator.
 - If a tool returns `error`, STOP and show the error text word for word.
+
+## Watch and fix
+
+`watch_policy` returns a PICTURE and numbers. Six moments are overlaid in the picture.
+
+**Step 1. Look.** Say what you see for the left, centre and right robots, then name ONE symptom:
+
+| What the picture shows | What the numbers show | Symptom |
+|---|---|---|
+| each robot is a row of copies spread along the floor | `moving_percent` stays about level | WALKING |
+| each robot is one sharp copy | `moving_percent_late` is under half of the first value | STANDING STILL |
+| copies overlap, barely apart | level but low | SHUFFLING |
+| robots lying on the floor | n/a | FALLING |
+
+If the picture and the numbers disagree, trust the numbers and say that they disagree.
+
+**Step 2. Decide.** WALKING: say so and stop, no fix. Otherwise choose ONE change:
+
+| Symptom | One change to try | MicroDuck default |
+|---|---|---|
+| STANDING STILL | raise `reward_track_lin_vel` by half | 2.0 → 3.0 |
+| SHUFFLING | raise `reward_air_time` by a third | 3.0 → 4.0 |
+| FALLING | raise `reward_upright` by half | 2.0 → 3.0 |
+
+For another robot, call `tuning_guide` and pick one change from its symptom table.
+
+**Step 3. Retrain from that policy.** Call `list_runs` with the task, take the `checkpoint`
+of the run you watched, then `train_task` with that `checkpoint`, `num_envs` 4096,
+`max_iterations` 300 and `params` holding only the one change.
+
+**Step 4. Tell the user** what you saw, the symptom, the one change, and to ask
+"did it help?" when training finishes.
+
+**"Did it help?"** Call `compare_runs`, report `better` and the change in fall rate,
+then `watch_policy` again. Stop after 3 rounds, or when the symptom is WALKING.
+Change one thing per round. Never change two.
 
 ## Reporting
 

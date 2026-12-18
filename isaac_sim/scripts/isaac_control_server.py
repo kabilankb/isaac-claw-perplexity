@@ -17,6 +17,8 @@ full Isaac control API:
     GET  /runs            past train/play logs, newest first (for replay)
     GET  /events?since=N  recent POSTs (tool calls) as they happen, for live UIs
     GET  /video/latest    newest play recording (mp4) from POST /record
+    GET  /trail?frames=N  the newest recording as one motion-trail picture (base64 jpeg)
+    GET  /compare?a=&b=   two training runs side by side, with a verdict
     GET  /checkpoints?task=  trained runs of an Isaac Lab 3 task, most-trained first
     GET  /pipeline        state of the autonomous train->gate->play->verify->deploy run
 
@@ -398,6 +400,65 @@ def known_reward_terms(task):
 _RTERM_NAME = re.compile(r"Episode_Reward/(\w+):")
 
 
+def motion_trail(video=None, frames=6):
+    """Overlay N moments of a recording into one picture (see motion_trail.py) and
+    return it base64-encoded with the motion numbers, for a vision model to read."""
+    import base64
+    import tempfile
+    v = Path(video) if video else latest_video()
+    if not v or not v.exists():
+        raise LaunchError("no recorded video yet; record one first")
+    out = Path(tempfile.gettempdir()) / f"isaac_claw_trail_{os.getpid()}.jpg"
+    r = subprocess.run([str(LAB3_PYTHON), str(TRAIL_SCRIPT), str(v), str(out), "--frames", str(int(frames))],
+                       capture_output=True, text=True, timeout=120)
+    if r.returncode != 0:
+        raise LaunchError(f"motion trail failed: {r.stderr.strip()[-300:]}")
+    info = json.loads(r.stdout.strip().splitlines()[-1])
+    m = re.search(r"model_(\d+)", v.name)
+    return {"video": str(v), "run": v.parents[2].name if len(v.parents) > 2 else None,
+            "checkpoint_iteration": int(m.group(1)) if m else None,
+            "moments": info["moments"], "moving_percent": info["moving_percent"],
+            "moving_percent_late": info["moving_percent_late"],
+            "image_jpeg_base64": base64.b64encode(out.read_bytes()).decode()}
+
+
+def compare_runs(a=None, b=None):
+    """Two training runs side by side. Defaults: the two most recent training logs
+    that got past iteration 0. 'better' = fewer falls, then higher reward."""
+    trains = [p for p in list_runs() if p.name.startswith("train_")]
+    def pick(name, default_idx):
+        if name:
+            p = LOG_DIR / Path(name).name
+            return p if p.exists() else None
+        usable = [p for p in trains if (parse_training_log(p).get("iteration") or 0) > 0]
+        if default_idx and usable:           # the previous run of the SAME task as the newest
+            task = parse_training_log(usable[0]).get("task")
+            same = [p for p in usable[1:] if parse_training_log(p).get("task") == task]
+            return same[0] if same else (usable[1] if len(usable) > 1 else None)
+        return usable[default_idx] if len(usable) > default_idx else None
+    pb, pa = pick(b, 0), pick(a, 1)          # b = newer, a = older
+    if not pa or not pb:
+        return {"error": "need two training runs to compare", "runs": [p.name for p in trains[:10]]}
+    keys = ("task", "iteration", "max_iterations", "mean_reward", "mean_episode_length", "fell_over", "action_std")
+    ma, mb = parse_training_log(pa), parse_training_log(pb)
+    out = {"a": {"log": pa.name, **{k: ma.get(k) for k in keys}},
+           "b": {"log": pb.name, **{k: mb.get(k) for k in keys}}, "change_a_to_b": {}}
+    for k in ("mean_reward", "mean_episode_length", "fell_over"):
+        if ma.get(k) is not None and mb.get(k) is not None:
+            out["change_a_to_b"][k] = round(mb[k] - ma[k], 4)
+    fa, fb = ma.get("fell_over"), mb.get("fell_over")
+    ra, rb = ma.get("mean_reward") or 0, mb.get("mean_reward") or 0
+    if fa is not None and fb is not None and abs(fa - fb) > 0.02:
+        out["better"], out["why"] = ("b", "fewer episodes ended in a fall") if fb < fa else ("a", "fewer episodes ended in a fall")
+    elif abs(ra - rb) > 0.02 * max(abs(ra), abs(rb), 1):
+        out["better"], out["why"] = ("b", "higher mean reward at a similar fall rate") if rb > ra else ("a", "higher mean reward at a similar fall rate")
+    else:
+        out["better"], out["why"] = "tie", "fall rate and reward are within noise"
+    if ma.get("task") != mb.get("task"):
+        out["warning"] = "the two runs are different tasks; rewards are not comparable"
+    return out
+
+
 def latest_video():
     roots = [LAB3_DIR / "logs", LAB_DIR / "logs"]
     vids = [p for r in roots if r.exists() for p in r.rglob("*.mp4")]
@@ -642,6 +703,7 @@ def resolve_open_spec(body):
 # --------------------------------------------------------------------------- #
 DEPLOY_DIR = CLAW_DIR / "isaac_sim" / "_deploy"
 VERIFY_SCRIPT = LAB_DIR / "scripts" / "verify_policy.py"
+TRAIL_SCRIPT = LAB_DIR / "scripts" / "motion_trail.py"
 # The physical robot. Unset DUCK_HOST = dry run: the bundle is built and verified,
 # and the exact deploy commands are written next to it instead of being run.
 DUCK_HOST = os.environ.get("DUCK_HOST", "")                 # e.g. microduck@192.168.1.50
@@ -1003,6 +1065,13 @@ class Handler(BaseHTTPRequestHandler):
             self._respond(200, pipeline_view())
         elif path == "/checkpoints":
             self._respond(200, {"task": q.get("task"), "runs": lab3_checkpoints(q.get("task"))[:20]})
+        elif path == "/trail":
+            try:
+                self._respond(200, motion_trail(q.get("video"), q.get("frames", 6)))
+            except LaunchError as e:
+                self._respond(404, {"error": str(e)})
+        elif path == "/compare":
+            self._respond(200, compare_runs(q.get("a"), q.get("b")))
         elif path == "/runs":
             self._respond(200, {"runs": [{"log": p.name, "mtime": p.stat().st_mtime,
                                           "size": p.stat().st_size} for p in list_runs()[:50]]})
