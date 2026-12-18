@@ -57,7 +57,7 @@ footer{padding:36px 0 60px;color:var(--mute);font-size:14.5px}
 <p class="eyebrow">Dell Pro Precision Ambassador Hackathon · Build with Perplexity</p>
 <h1>Train a robot by asking for it.</h1>
 <p class="lede">Isaac Claw lets you set up, tune, test and evaluate robot training in NVIDIA Isaac Lab by talking to Perplexity Portable Computer. The model, the simulator and the training all run on one Dell laptop GPU. Nothing goes to the cloud.</p>
-<div class="btns"><a class="p" href="https://github.com/kabilankb/isaac-claw-perplexity">View the code</a><a class="s" href="#setup">Set it up</a><a class="s" href="#results">See the results</a></div>
+<div class="btns"><a class="p" href="https://github.com/kabilankb/isaac-claw-perplexity">View the code</a><a class="s" href="#chat">Watch the chat</a><a class="s" href="#setup">Set it up</a><a class="s" href="#results">See the results</a></div>
 <div class="stats">
 <div class="stat"><b>4,096</b><span>simulated robots training next to the local model</span></div>
 <div class="stat"><b>17 min</b><span>from one sentence to a walking policy</span></div>
@@ -89,6 +89,12 @@ footer{padding:36px 0 60px;color:var(--mute);font-size:14.5px}
 <div class="chat"><div class="u">Show me the robot walking</div><div class="t">record_video { task: "...", steps: 300 }</div><div class="a">Plays the trained policy and saves an mp4. <code>play_policy</code> runs it live with a 3D web viewer instead.</div></div>
 <div class="chat"><div class="u">Stop it</div><div class="t">stop_job {}</div><div class="a">Stops the job and frees the GPU. Only one GPU job runs at a time, and the server enforces it.</div></div>
 </div>
+</div></section>
+
+<section id="chat"><div class="wrap">
+<h2>See it in the chat</h2>
+<p class="sub">A screen recording of Perplexity Portable Computer on the laptop, unedited apart from trimming the end. PPLX 27B runs locally throughout.</p>
+<figure><video controls muted playsinline preload="metadata" poster="media/perplexity-chat-poster.jpg"><source src="media/perplexity-chat.mp4" type="video/mp4"></video><figcaption>Two requests: <i>list the robot</i>, then <i>I want to train the microduck in the GUI mode on rough terrain</i>. The agent asks to approve each <code>isaac</code> tool, starts the training in about 10 seconds, and the usage panel shows 0.00 credits with the banner "You're working locally". Recorded with the first version of the tools, which also listed the robot catalog and defaulted to 64 robots in GUI mode.</figcaption></figure>
 </div></section>
 
 <section id="results"><div class="wrap">

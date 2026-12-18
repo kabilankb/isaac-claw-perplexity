@@ -6,6 +6,10 @@
 
 [![The trained MicroDuck policy walking](docs/media/microduck-poster.jpg)](https://kabilankb.github.io/isaac-claw-perplexity/#results)
 
+**Screen recording of the chat:** [watch on the project page](https://kabilankb.github.io/isaac-claw-perplexity/#chat) or open [`docs/media/perplexity-chat.mp4`](docs/media/perplexity-chat.mp4). PPLX 27B lists the robots, then starts a MicroDuck training run through the `isaac` tools in about 10 seconds, with 0.00 credits used.
+
+[![Perplexity Portable Computer starting a training run through the isaac tools](docs/media/perplexity-chat-poster.jpg)](https://kabilankb.github.io/isaac-claw-perplexity/#chat)
+
 Built for the *Dell Pro Precision Ambassador Hackathon: Build with Perplexity* (Dell Technologies, NVIDIA, Perplexity).
 
 ## The problem
